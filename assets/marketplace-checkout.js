@@ -38,9 +38,14 @@ const MAX_ADDONS = 8;
 const LEGACY_ADDON_IDS = ["addon_domain", "addon_llc", "addon_ein", "addon_sales_tax", "addon_email", "addon_logo", "addon_sourcing", "addon_merchant_center", "addon_google_ads", "addon_meta_ads", "addon_microsoft_ads", "addon_ai_concierge", "addon_va", "addon_conversion_audit", "addon_clarity", "addon_cro_audit"];
 const MAX_CART_ITEMS = 2 + MAX_ADDONS;
 const UNSCOPED_ADDON_PARENTS = ["package0", "package1", "package2", "plan0", "plan1", "plan2"];
+// These are overlapping setup options, not promises of a new campaign or fresh account.
+const TRANSFER_OVERLAP = ['addon_domain', 'addon_merchant_center', 'addon_google_ads'];
+const TRANSFER_ITEMS = ['Shopify ownership and existing catalog', 'Existing domain transfer', 'Merchant Center and Google Ads account transfer assistance', 'Guided ownership handover'];
 const CRO_OVERLAP = ['addon_conversion_audit', 'addon_cro_audit'];
 
 function addOnConflict(items) {
+  if (PREBUILT.some(id => items.includes(id)) && TRANSFER_OVERLAP.some(id => items.includes(id)))
+    return 'Domain, Merchant Center and Google Ads setup overlap with transfer assistance. Remove those extras and ask us about any new setup you need.';
   const hasAddon = items.some(id => itemGroup(id) === 'addon');
   if (hasAddon && items.some(id => UNSCOPED_ADDON_PARENTS.includes(id)))
     return 'Package and subscription extras need a scope review. Remove those extras or purchase them separately after confirming they are not included.';
@@ -141,6 +146,34 @@ function initCart() {
   const list = document.getElementById('items');
   const total = document.getElementById('totals');
   const addonSummary = document.getElementById('addon-summary');
+  const investmentOnce = document.getElementById('investment-once');
+  const investmentMonthly = document.getElementById('investment-monthly');
+  const investmentInitial = document.getElementById('investment-initial');
+  const included = document.getElementById('included-services');
+  const mobileTotal = document.getElementById('mobile-total');
+  const mobileCount = document.getElementById('mobile-count');
+  const drawer = document.getElementById('cart-drawer-toggle');
+  const drawerClose = document.getElementById('cart-drawer-close');
+  const cartTitle = document.getElementById('cart-title');
+  function setDrawer(open) {
+    if (!drawer) return;
+    drawer.setAttribute('aria-expanded', String(open));
+    if (open) cartTitle?.focus();
+    else {
+      if (location.hash === '#cart') history.replaceState(null, '', location.pathname + location.search);
+      drawer.focus();
+    }
+  }
+  if (drawer) drawer.addEventListener('click', () => setDrawer(drawer.getAttribute('aria-expanded') !== 'true'));
+  for (const link of document.querySelectorAll('[data-investment-open]')) {
+    link.addEventListener('click', event => {
+      if (drawer?.getClientRects().length) { event.preventDefault(); setDrawer(true); }
+    });
+  }
+  if (drawerClose) drawerClose.addEventListener('click', () => setDrawer(false));
+  if (drawer) window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && drawer.getAttribute('aria-expanded') === 'true') setDrawer(false);
+  });
   const buttons = [...document.querySelectorAll('[data-select]')];
   let selected = normalizeCart(readMemory(CART_KEY));
   let attempts = safeRecord(readMemory(ATTEMPTS_KEY));
@@ -193,6 +226,36 @@ function initCart() {
       list.append(li);
     }
     total.textContent = 'One-time subtotal: ' + money(once) + ' · Monthly subtotal: ' + money(monthly);
+    if (investmentOnce) investmentOnce.textContent = money(once);
+    if (investmentMonthly) investmentMonthly.textContent = money(monthly) + '/mo';
+    if (investmentInitial) investmentInitial.textContent = money(once + monthly);
+    if (mobileTotal) mobileTotal.textContent = money(once + monthly);
+    if (mobileCount) mobileCount.textContent = selected.length === 1 ? '1 item' : selected.length + ' items';
+    if (included) {
+      included.replaceChildren();
+      const covered = PREBUILT.some(id => selected.includes(id)) ? TRANSFER_ITEMS : [];
+      const pending = selected.some(id => UNSCOPED_ADDON_PARENTS.includes(id));
+      if (covered.length || pending) {
+        const heading = document.createElement('strong');
+        heading.textContent = 'Included services';
+        included.append(heading);
+        if (covered.length) {
+          const breakdown = document.createElement('ul');
+          for (const service of covered) {
+            const line = document.createElement('li');
+            line.textContent = service;
+            breakdown.append(line);
+          }
+          included.append(breakdown);
+        }
+        if (pending) {
+          const message = document.createElement('p');
+          message.textContent = 'Package or membership inclusions are awaiting final scope confirmation. Extras cannot be purchased in the same cart yet.';
+          included.append(message);
+        }
+      }
+      included.hidden = !(covered.length || pending);
+    }
     writeMemory(CART_KEY, selected);
     if (addonSummary) {
       const extras = selected.filter(id => itemGroup(id) === 'addon');
@@ -266,7 +329,7 @@ function initCart() {
       selected = candidate;
       status.textContent = catalog[id].name + ' is in your cart.';
       render();
-      if (!isCheckbox) document.getElementById('cart').scrollIntoView({
+      if (!drawer && !isCheckbox) document.getElementById('cart').scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       });
     });

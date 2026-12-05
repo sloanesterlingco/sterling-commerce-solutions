@@ -187,5 +187,17 @@
     "plan0",
     "plan1",
     "plan2"
-  ]
+  ],
+  "inclusions": {
+    "store1": [
+      "addon_domain",
+      "addon_merchant_center",
+      "addon_google_ads"
+    ],
+    "store2": [
+      "addon_domain",
+      "addon_merchant_center",
+      "addon_google_ads"
+    ]
+  }
 }

@@ -94,9 +94,12 @@ test('marketplace preserves all prices, responsive layout, and Sterling Hat inqu
   for (const [name, price] of [['Eloveya', '4,000'], ['Crown Paw &amp; Feather', '4,000'],
     ['Business Launch', '3,000'], ['Business Accelerator', '4,000'], ['Commerce Concierge', '7,000'],
     ['Business Navigator', '79'], ['Business Intelligence', '99'], ['Business Concierge', '129']]) {
-    const beginning = marketplace.indexOf('<h3>' + name + '</h3>');
+    const isBusiness = ['Eloveya', 'Crown Paw &amp; Feather'].includes(name);
+    const tag = isBusiness ? 'h3' : 'span';
+    const beginning = marketplace.indexOf('<' + tag + '>' + name + '</' + tag + '>');
     assert.ok(beginning > 0, name);
-    assert.ok(marketplace.slice(beginning, marketplace.indexOf('</article>', beginning)).includes('$' + price), name);
+    const end = isBusiness ? '</article>' : '</strong>';
+    assert.ok(marketplace.slice(beginning, marketplace.indexOf(end, beginning)).includes('$' + price), name);
   }
   assert.match(returnPage, /name="referrer" content="no-referrer"/);
 });
@@ -118,7 +121,7 @@ test('desktop one-time plus monthly selection uses only IDs and redirects to tes
   await env.buttons.store1.click();
   await env.buttons.plan0.click();
   assert.match(env.ids.totals.textContent, /\$4,000.*\$79/);
-  assert.equal(env.ids.cart.scrollOptions.behavior, 'smooth');
+  assert.equal(env.ids.cart.scrollOptions, undefined);
   await env.ids.review.click();
   const body = JSON.parse(env.requests.at(-1).options.body);
   assert.deepEqual(Object.keys(body).sort(), ['attemptId', 'items']);
@@ -134,7 +137,7 @@ test('mobile/reduced-motion cart replaces selections per group while preserving 
   assert.deepEqual(env.get(cartKey), ['package1', 'plan1']);
   await env.buttons.store2.click();
   await env.buttons.plan2.click();
-  assert.equal(env.ids.cart.scrollOptions.behavior, 'auto');
+  assert.equal(env.ids.cart.scrollOptions, undefined);
   assert.deepEqual(env.get(cartKey), ['store2', 'plan2']);
   assert.match(env.ids.totals.textContent, /\$4,000.*\$129/);
 });
