@@ -1,0 +1,352 @@
+'use strict';
+
+// Display prices only. The server independently maps these catalog IDs to Stripe prices.
+const catalog = Object.freeze({
+  store1: {name: 'Eloveya', price: 4000, monthly: false},
+  store2: {name: 'Crown Paw & Feather', price: 4000, monthly: false},
+  package0: {name: 'Business Launch', price: 3000, monthly: false},
+  package1: {name: 'Business Accelerator', price: 4000, monthly: false},
+  package2: {name: 'Commerce Concierge', price: 7000, monthly: false},
+  plan0: {name: 'Business Navigator', price: 79, monthly: true},
+  plan1: {name: 'Business Intelligence', price: 99, monthly: true},
+  plan2: {name: 'Business Concierge', price: 129, monthly: true},
+});
+const CART_KEY = 'scs-marketplace-cart';
+const ATTEMPTS_KEY = 'scs-marketplace-sandbox-attempts';
+const SESSION_KEY = 'scs-marketplace-sandbox-sessions';
+const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const TEST_SESSION = /^cs_test_[A-Za-z0-9]+$/;
+const PREBUILT = ['store1', 'store2'];
+const cartPage = document.getElementById('review');
+
+function normalizeCart(value) {
+  if (!Array.isArray(value)) return [];
+  let one, plan;
+  for (const id of value) {
+    if (typeof id !== 'string' || !Object.hasOwn(catalog, id)) continue;
+    if (catalog[id].monthly) plan = id;
+    else one = id;
+  }
+  return [one, plan].filter(Boolean);
+}
+
+function cartID(items) {
+  return normalizeCart(items).join(',');
+}
+
+function readMemory(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function writeMemory(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* In memory works for this tab. */ }
+}
+
+function safeRecord(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+function limitedAssign(key, name, value, current) {
+  const next = Object.fromEntries(Object.entries(current).filter(([old]) => old !== name).slice(-12));
+  next[name] = value;
+  writeMemory(key, next);
+  return next;
+}
+
+async function api(path, options = {}) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(path, {
+      mode: 'same-origin',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {Accept: 'application/json', ...options.headers},
+      ...Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'headers')),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    return {ok: response.ok, status: response.status, data: safeRecord(data)};
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+function stripeDestination(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.host === 'checkout.stripe.com' &&
+      !url.username && !url.password && url.pathname.split('/').some(part => TEST_SESSION.test(part)) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+if (cartPage) initCart();
+else if (document.getElementById('checkout-result')) initReturn();
+
+function initCart() {
+  const review = cartPage;
+  const status = document.getElementById('checkout-status');
+  const note = document.getElementById('checkout-note');
+  const list = document.getElementById('items');
+  const total = document.getElementById('totals');
+  const buttons = [...document.querySelectorAll('[data-select]')];
+  let selected = normalizeCart(readMemory(CART_KEY));
+  let attempts = safeRecord(readMemory(ATTEMPTS_KEY));
+  let sessions = safeRecord(readMemory(SESSION_KEY));
+  let availability = {}, enabled = false, loading = true, busy = false, availabilityCheck = 0;
+  const money = price => price.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0});
+
+  if (new URLSearchParams(location.search).get('checkout') === 'canceled') {
+    status.textContent = 'You left checkout before confirmation. Your cart is still here. An unpaid storefront reservation can remain until the Stripe session expires.';
+    document.getElementById('cart').scrollIntoView();
+  }
+
+  function canResume(store) {
+    return availability[store] === 'held' && UUID.test(attempts[cartID(selected)] || '');
+  }
+
+  function selectionAllowed(id) {
+    return !PREBUILT.includes(id) || !enabled || availability[id] === 'available' ||
+      (selected.includes(id) && canResume(id));
+  }
+
+  function render() {
+    list.replaceChildren();
+    let once = 0, monthly = 0;
+    for (const id of selected) {
+      const item = catalog[id];
+      if (item.monthly) monthly += item.price;
+      else once += item.price;
+      const li = document.createElement('li');
+      li.textContent = item.name + ' — ' + money(item.price) + (item.monthly ? '/month' : '');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + item.name);
+      remove.disabled = busy;
+      remove.addEventListener('click', () => {
+        selected = selected.filter(value => value !== id);
+        status.textContent = '';
+        render();
+      });
+      li.append(remove);
+      list.append(li);
+    }
+    if (!selected.length) {
+      const li = document.createElement('li');
+      li.textContent = 'Your cart is empty.';
+      list.append(li);
+    }
+    total.textContent = 'One-time subtotal: ' + money(once) + ' · Monthly subtotal: ' + money(monthly);
+    writeMemory(CART_KEY, selected);
+
+    for (const button of buttons) {
+      const id = button.dataset.select;
+      button.disabled = busy || !selectionAllowed(id);
+      if (!PREBUILT.includes(id)) continue;
+      const hint = document.getElementById(id + '-availability');
+      const state = availability[id];
+      hint.textContent = enabled && state === 'sold' ? 'This storefront has been sold.' :
+        enabled && state === 'held' && !canResume(id) ? 'Temporarily reserved. Check again later.' :
+        enabled && state !== 'available' && !canResume(id) ? 'Availability not confirmed.' : '';
+      hint.hidden = !hint.textContent;
+    }
+
+    const unavailable = selected.some(id => !selectionAllowed(id));
+    const resume = selected.some(id => PREBUILT.includes(id) && canResume(id));
+    review.disabled = !enabled || !selected.length || unavailable || busy;
+    review.textContent = busy ? 'Opening checkout…' :
+      loading ? 'Checking checkout availability…' :
+      enabled ? (resume ? 'Resume sandbox checkout' : 'Continue to sandbox checkout') : 'Checkout not yet available';
+    note.textContent = enabled
+      ? 'Stripe sandbox. No real payments or subscriptions are created. Use only Stripe test card details.'
+      : 'Cart preview only. No payments are collected. Checkout will be enabled after catalog-specific sandbox testing and scope approval.';
+  }
+
+  async function checkAvailability() {
+    const current = ++availabilityCheck;
+    try {
+      const {ok, data} = await api('/api/marketplace-availability');
+      if (current !== availabilityCheck) return;
+      const raw = safeRecord(data.availability);
+      enabled = ok && data.enabled === true && PREBUILT.every(id =>
+        ['available', 'held', 'sold'].includes(raw[id]));
+      availability = enabled ? raw : {};
+    } catch {
+      if (current !== availabilityCheck) return;
+      enabled = false;
+      availability = {};
+    } finally {
+      if (current === availabilityCheck) {
+        loading = false;
+        render();
+      }
+    }
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const id = button.dataset.select;
+      if (busy || !Object.hasOwn(catalog, id) || !selectionAllowed(id)) return;
+      selected = normalizeCart([...selected, id]);
+      status.textContent = catalog[id].name + ' is in your cart.';
+      render();
+      document.getElementById('cart').scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+    });
+  }
+
+  review.addEventListener('click', async () => {
+    if (busy || review.disabled) return;
+    const items = [...selected];
+    const key = cartID(items);
+    let attemptId = attempts[key];
+    try {
+      if (!UUID.test(attemptId || '')) {
+        attemptId = crypto.randomUUID();
+        attempts = limitedAssign(ATTEMPTS_KEY, key, attemptId, attempts);
+      }
+    } catch {
+      status.textContent = 'A secure checkout could not be started in this browser. Your cart is unchanged.';
+      return;
+    }
+
+    let redirecting = false;
+    busy = true;
+    status.textContent = '';
+    render();
+    try {
+      const {ok, status: code, data} = await api('/api/marketplace-checkout', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({items, attemptId}),
+      });
+      const url = ok ? stripeDestination(data.url) : null;
+      if (!url) {
+        const expired = code === 410 && data.state === 'expired';
+        if (expired) {
+          delete attempts[key];
+          writeMemory(ATTEMPTS_KEY, attempts);
+        }
+        status.textContent = expired
+          ? 'This Stripe session expired. Your cart is unchanged; you can start a new checkout when available.'
+          : code === 409 || code === 410
+            ? 'Checkout is unavailable for this selection right now. Your cart has not changed.'
+            : 'Secure checkout could not be opened. Your cart is unchanged; you can try again.';
+        if (code === 409 || code === 410 || code === 503) await checkAvailability();
+        return;
+      }
+      const session = TEST_SESSION.test(data.sessionId || '') ? data.sessionId :
+        url.pathname.split('/').find(value => TEST_SESSION.test(value));
+      if (session) sessions = limitedAssign(SESSION_KEY, session, key, sessions);
+      window.location.assign(url.href);
+      redirecting = true;
+    } catch {
+      status.textContent = 'Secure checkout could not be opened. Your cart is unchanged; you can try again.';
+    } finally {
+      if (!redirecting) {
+        busy = false;
+        render();
+      }
+    }
+  });
+
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      busy = false;
+      selected = normalizeCart(readMemory(CART_KEY));
+      attempts = safeRecord(readMemory(ATTEMPTS_KEY));
+      sessions = safeRecord(readMemory(SESSION_KEY));
+      render();
+      checkAvailability();
+    }
+  });
+  render();
+  checkAvailability();
+}
+
+function initReturn() {
+  const title = document.getElementById('checkout-result');
+  const note = document.getElementById('checkout-detail');
+  const check = document.getElementById('checkout-recheck');
+  const itemList = document.getElementById('confirmation-items');
+  const id = new URLSearchParams(location.search).get('session_id');
+  let pollsLeft = 8;
+
+  if (!TEST_SESSION.test(id || '')) {
+    title.textContent = 'No sandbox session to check';
+    note.textContent = 'Return to the marketplace to review your cart.';
+    return;
+  }
+
+  function clearMatchingCart() {
+    const sessions = safeRecord(readMemory(SESSION_KEY));
+    const matching = sessions[id];
+    if (typeof matching !== 'string' || !matching || matching !== cartID(readMemory(CART_KEY))) return;
+    writeMemory(CART_KEY, []);
+    delete sessions[id];
+    writeMemory(SESSION_KEY, sessions);
+    const attempts = safeRecord(readMemory(ATTEMPTS_KEY));
+    delete attempts[matching];
+    writeMemory(ATTEMPTS_KEY, attempts);
+  }
+
+  async function checkStatus() {
+    check.disabled = true;
+    check.hidden = true;
+    const result = await api('/api/marketplace-status?session_id=' + encodeURIComponent(id))
+      .catch(() => null);
+    if (result?.ok && result.data.state === 'confirmed') {
+      title.textContent = 'Sandbox payment confirmed';
+      note.textContent = 'The test checkout is complete. Nothing was charged, transferred, or provisioned. For an actual purchase, we’ll contact you to arrange onboarding and agree any handover steps.';
+      itemList.replaceChildren();
+      if (Array.isArray(result.data.itemNames)) {
+        const allowed = new Set(Object.values(catalog).map(item => item.name));
+        for (const name of [...new Set(result.data.itemNames)].filter(name => allowed.has(name)).slice(0, 2)) {
+          const li = document.createElement('li');
+          li.textContent = name;
+          itemList.append(li);
+        }
+      }
+      clearMatchingCart();
+      return;
+    }
+
+    if (result?.ok && result.data.state === 'expired') {
+      title.textContent = 'Sandbox checkout expired';
+      note.textContent = 'This session is closed. No payment was confirmed through it. Return to the marketplace to review your cart.';
+      const sessions = safeRecord(readMemory(SESSION_KEY));
+      if (sessions[id]) {
+        const key = sessions[id];
+        const attempts = safeRecord(readMemory(ATTEMPTS_KEY));
+        delete sessions[id];
+        delete attempts[key];
+        writeMemory(SESSION_KEY, sessions);
+        writeMemory(ATTEMPTS_KEY, attempts);
+      }
+      return;
+    }
+
+    title.textContent = result?.ok && result.data.state === 'awaiting_confirmation'
+      ? 'Waiting for payment confirmation'
+      : 'Payment status not available yet';
+    note.textContent = 'Do not start another checkout while this session is awaiting confirmation. You can check this page again.';
+    if (pollsLeft-- > 0 && result?.ok && result.data.state === 'awaiting_confirmation') {
+      window.setTimeout(checkStatus, 3000);
+      return;
+    }
+    check.hidden = false;
+    check.disabled = false;
+  }
+
+  check.addEventListener('click', () => { pollsLeft = 3; checkStatus(); });
+  checkStatus();
+}

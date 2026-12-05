@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Checkout Status | Sterling Commerce Solutions</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f9f7f2;color:#172c29;font:16px/1.65 system-ui,sans-serif}a{color:inherit}header{background:#10231f;color:white;padding:22px 0}.wrap{width:min(940px,92%);margin:auto}header a{text-decoration:none;font-weight:700;font-size:.9em;letter-spacing:.13em}main{padding:56px 0}.card{background:white;border:1px solid #dedbd1;padding:clamp(20px,6vw,44px)}h1{font:500 clamp(2rem,5vw,3rem)/1.2 Georgia,serif;margin:8px 0 18px}p{color:#53645d}.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8a6a43;font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:12px}.button,button{background:#17332c;color:white;border:1px solid #17332c;padding:12px 18px;font:600 14px system-ui,sans-serif;cursor:pointer;text-decoration:none}.secondary{background:transparent;color:#17332c}button:focus-visible,a:focus-visible{outline:3px solid #ad854e;outline-offset:4px}.button:disabled,button:disabled{opacity:.65;cursor:not-allowed}
+  </style>
+  <script src="/assets/marketplace-checkout.js" defer></script>
+</head>
+<body>
+  <header><div class="wrap"><a href="/">Sterling Commerce Solutions</a></div></header>
+  <main class="wrap">
+    <section class="card" aria-labelledby="checkout-result">
+      <div class="eyebrow">Test checkout</div>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <h1 id="checkout-result">Checking payment status</h1>
+        <p id="checkout-detail">This test doesn’t charge a card. Please wait for confirmation.</p>
+        <ul id="confirmation-items"></ul>
+      </div>
+      <div class="actions">
+        <button id="checkout-recheck" type="button" hidden>Check status again</button>
+        <a class="button secondary" href="/marketplace/#cart">Back to marketplace</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
