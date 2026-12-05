@@ -53,7 +53,7 @@ async function main(req,res){
   if(!relative||relative.endsWith('/'))relative+='index.html';
   const ext=path.extname(relative);
   if(!ext) relative+='.html';
-  if(!(relative==='index.html'||relative.startsWith('marketplace/')||relative.startsWith('assets/')))return json(res,404,{});
+  if(!(relative==='index.html'||relative==='opportunity-simulator/index.html'||relative.startsWith('marketplace/')||relative.startsWith('assets/')))return json(res,404,{});
   const file=path.resolve(root,relative);
   if(!file.startsWith(root+path.sep)||!types[path.extname(file)]||!fs.existsSync(file)||!fs.statSync(file).isFile())return json(res,404,{});
   res.writeHead(200,{'Content-Type':types[path.extname(file)],'Cache-Control':'no-store'});
