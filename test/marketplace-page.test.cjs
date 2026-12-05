@@ -27,3 +27,12 @@ test('one controller serves only confirmed checkout SKUs and is disabled before 
   assert.deepEqual(skus.sort(),Object.keys(entries).filter(id=>entries[id].kind!=='consultation').sort());
   assert.match(part('businesses'),/\$27,900/);
 });
+
+test('production screenshots and one-column add-on design carry into sandbox preview',()=>{
+  for(const id of ['sterling-hat-co','crown-paw-and-feather','eloveya'])
+    assert.match(part('businesses'),new RegExp('/assets/storefronts/'+id+'-homepage\\.webp'));
+  assert.match(part('addons'),/class="service-list"/);
+  assert.equal([...part('addons').matchAll(/type="checkbox" data-select="addon_/g)].length,16);
+  assert.match(part('addons'),/id="addon-summary"/);
+  assert.doesNotMatch(page,/data-addon="addon\d+"/);
+});

@@ -35,6 +35,7 @@ const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const TEST_SESSION = /^cs_test_[A-Za-z0-9]+$/;
 const PREBUILT = ['store1', 'store2'];
 const MAX_ADDONS = 8;
+const LEGACY_ADDON_IDS = ["addon_domain", "addon_llc", "addon_ein", "addon_sales_tax", "addon_email", "addon_logo", "addon_sourcing", "addon_merchant_center", "addon_google_ads", "addon_meta_ads", "addon_microsoft_ads", "addon_ai_concierge", "addon_va", "addon_conversion_audit", "addon_clarity", "addon_cro_audit"];
 const MAX_CART_ITEMS = 2 + MAX_ADDONS;
 const UNSCOPED_ADDON_PARENTS = ["package0", "package1", "package2", "plan0", "plan1", "plan2"];
 const CRO_OVERLAP = ['addon_conversion_audit', 'addon_cro_audit'];
@@ -62,7 +63,9 @@ function normalizeCart(value) {
   if (!Array.isArray(value)) return [];
   let one, plan;
   const addons = new Set();
-  for (const id of value) {
+  for (const oldId of value) {
+    const legacy = typeof oldId === 'string' && /^addon(\d{1,2})$/.exec(oldId);
+    const id = legacy ? (LEGACY_ADDON_IDS[Number(legacy[1])] ?? oldId) : oldId;
     const group = itemGroup(id);
     if (group === 'monthly') plan = id;
     else if (group === 'one-time') one = id;
@@ -137,6 +140,7 @@ function initCart() {
   const note = document.getElementById('checkout-note');
   const list = document.getElementById('items');
   const total = document.getElementById('totals');
+  const addonSummary = document.getElementById('addon-summary');
   const buttons = [...document.querySelectorAll('[data-select]')];
   let selected = normalizeCart(readMemory(CART_KEY));
   let attempts = safeRecord(readMemory(ATTEMPTS_KEY));
@@ -190,10 +194,15 @@ function initCart() {
     }
     total.textContent = 'One-time subtotal: ' + money(once) + ' · Monthly subtotal: ' + money(monthly);
     writeMemory(CART_KEY, selected);
+    if (addonSummary) {
+      const extras = selected.filter(id => itemGroup(id) === 'addon');
+      addonSummary.textContent = extras.length + ' services selected · ' + money(extras.reduce((n,id) => n + catalog[id].price, 0));
+    }
 
     for (const button of buttons) {
       const id = button.dataset.select;
       button.disabled = busy || !selectionAllowed(id);
+      if (button.type === 'checkbox') button.checked = selected.includes(id);
       if (!PREBUILT.includes(id)) continue;
       const hint = document.getElementById(id + '-availability');
       const state = availability[id];
@@ -238,21 +247,26 @@ function initCart() {
   }
 
   for (const button of buttons) {
-    button.addEventListener('click', () => {
+    const isCheckbox = button.type === 'checkbox';
+    button.addEventListener(isCheckbox ? 'change' : 'click', () => {
       const id = button.dataset.select;
       if (busy || !selectionAllowed(id)) return;
+      if (isCheckbox && !button.checked) {
+        selected = selected.filter(value => value !== id); status.textContent = ''; render(); return;
+      }
       if (itemGroup(id) === 'addon' && !selected.includes(id) &&
           selected.filter(value => itemGroup(value) === 'addon').length >= MAX_ADDONS) {
+        if (isCheckbox) button.checked = false;
         status.textContent = 'You can add up to eight extras per checkout. Remove an extra to add another.';
         return;
       }
       const candidate = normalizeCart([...selected, id]);
       const conflict = addOnConflict(candidate);
-      if (conflict) { status.textContent = conflict; return; }
+      if (conflict) { if (isCheckbox) button.checked = selected.includes(id); status.textContent = conflict; return; }
       selected = candidate;
       status.textContent = catalog[id].name + ' is in your cart.';
       render();
-      document.getElementById('cart').scrollIntoView({
+      if (!isCheckbox) document.getElementById('cart').scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       });
     });
