@@ -6,3 +6,7 @@
 @media(max-width:600px){.scs-brand-logo{width:clamp(150px,45vw,184px)}}
 .scs-compact-nav{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:clamp(9px,2vw,20px)}
 @media(max-width:640px){.footlinks{flex-wrap:wrap;min-width:0;row-gap:12px}}
+
+/* Keep the pricing and calculators links reachable on compact informational pages. */
+.scs-local-nav{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(8px,1.25vw,18px)}
+@media(max-width:720px){header:has(.scs-local-nav),header .nav:has(>.scs-local-nav){flex-wrap:wrap}.scs-local-nav{justify-content:flex-start}}
