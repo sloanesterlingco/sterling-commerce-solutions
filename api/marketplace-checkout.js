@@ -13,7 +13,7 @@ function hostedLink(session, attemptId) {
   let url;
   try { url = new URL(session.url); } catch { return null; }
   if (url.protocol !== 'https:' || url.host !== 'checkout.stripe.com' ||
-      url.username || url.password || !url.pathname.startsWith('/c/pay/')) return null;
+      url.username || url.password || !['/c/pay/'+session.id, '/g/pay/'+session.id].includes(url.pathname)) return null;
   return { url: url.href, sessionId: session.id };
 }
 
@@ -39,7 +39,7 @@ function createCheckoutHandler({
     try { body = typeof req.body === 'string' ? (req.body.length <= 4096 ? JSON.parse(req.body) : null) : req.body; }
     catch { return response(res,400,{ error:'We could not read the cart.' }); }
     const cart = parseCart(body);
-    if (!cart) return response(res,400,{ error:'Check your selections. Choose at most one storefront or package, one monthly plan, and eligible one-time services. A service already covered cannot be charged separately.' });
+    if (!cart) return response(res,400,{ error:'Check your selections. Choose at most one storefront or package, one monthly plan, and eligible one-time services. Package and plan extras need a scope review before combined checkout.' });
     let store, stripe, itemPrices;
     try {
       stripe = getStripe();
@@ -67,14 +67,14 @@ function createCheckoutHandler({
       // A timeout is not proof no session exists. A retry repeats the same Stripe
       // idempotency key, exact items and exact expiry. Never unlock on uncertainty.
       const session = await stripe.checkout.sessions.create({
-        mode, payment_method_types:['card'], ...(mode === 'payment' ? {customer_creation:'always'} : {}),
+        mode, allowed_payment_method_types:['card'], ...(mode === 'payment' ? {customer_creation:'always'} : {}),
         line_items:itemPrices.map(it => ({ price:it.priceId, quantity:1 })),
         client_reference_id:attemptId,
         metadata:{ scs_marketplace:'sandbox_v1', attempt_id:attemptId },
         success_url:base+'/marketplace/checkout-return?session_id={CHECKOUT_SESSION_ID}',
         cancel_url:base+'/marketplace/?checkout=canceled',
         expires_at:Math.floor(attempt.createdAtMs / 1000) + 60 * 60,
-      }, { idempotencyKey:'scs-marketplace-sandbox-v1:'+attemptId });
+      }, { apiVersion:'2026-11-18.endive', idempotencyKey:'scs-marketplace-sandbox-v1:'+attemptId });
       const link = hostedLink(session, attemptId);
       if (!link) throw new Error('unexpected_session');
       await store.bindSession({ sku, attemptId, sessionId:session.id });

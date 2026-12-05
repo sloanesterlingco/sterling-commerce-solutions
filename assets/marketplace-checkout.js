@@ -1,8 +1,7 @@
 'use strict';
 
 // Display prices only. The server independently maps these catalog IDs to Stripe prices.
-// Future approved paid extras use group: 'addon' and a matching server catalog ID.
-// Items marked 'consultation' never enter this cart. No extras are offered yet.
+// Add-on display prices mirror the approved server catalog. Consultation items never enter the cart.
 const catalog = Object.freeze({
   store1: {name: 'Eloveya', price: 4000, monthly: false},
   store2: {name: 'Crown Paw & Feather', price: 4000, monthly: false},
@@ -12,6 +11,22 @@ const catalog = Object.freeze({
   plan0: {name: 'Business Navigator', price: 79, monthly: true},
   plan1: {name: 'Business Intelligence', price: 99, monthly: true},
   plan2: {name: 'Business Concierge', price: 129, monthly: true},
+  addon_llc: {"name": "LLC registration assistance", "price": 149, "monthly": false, "group": "addon"},
+  addon_ein: {"name": "EIN application assistance", "price": 49, "monthly": false, "group": "addon"},
+  addon_sales_tax: {"name": "Sales tax registration assistance", "price": 149, "monthly": false, "group": "addon"},
+  addon_domain: {"name": "Domain registration and configuration", "price": 99, "monthly": false, "group": "addon"},
+  addon_email: {"name": "Professional business email setup", "price": 99, "monthly": false, "group": "addon"},
+  addon_logo: {"name": "Custom logo and branding", "price": 249, "monthly": false, "group": "addon"},
+  addon_sourcing: {"name": "Product research and supplier sourcing", "price": 299, "monthly": false, "group": "addon"},
+  addon_merchant_center: {"name": "Google Merchant Center setup and compliance assistance", "price": 249, "monthly": false, "group": "addon"},
+  addon_google_ads: {"name": "Google Ads campaign setup", "price": 299, "monthly": false, "group": "addon"},
+  addon_meta_ads: {"name": "Meta Ads campaign setup", "price": 299, "monthly": false, "group": "addon"},
+  addon_microsoft_ads: {"name": "Microsoft Ads campaign setup", "price": 199, "monthly": false, "group": "addon"},
+  addon_conversion_audit: {"name": "Website conversion audit", "price": 199, "monthly": false, "group": "addon"},
+  addon_clarity: {"name": "Microsoft Clarity and analytics setup", "price": 149, "monthly": false, "group": "addon"},
+  addon_cro_audit: {"name": "Comprehensive CRO audit and action plan", "price": 399, "monthly": false, "group": "addon"},
+  addon_ai_concierge: {"name": "AI shopping concierge integration", "price": 499, "monthly": false, "group": "addon"},
+  addon_va: {"name": "Virtual assistant recruitment assistance", "price": 299, "monthly": false, "group": "addon"},
 });
 const CART_KEY = 'scs-marketplace-cart';
 const ATTEMPTS_KEY = 'scs-marketplace-sandbox-attempts';
@@ -21,6 +36,17 @@ const TEST_SESSION = /^cs_test_[A-Za-z0-9]+$/;
 const PREBUILT = ['store1', 'store2'];
 const MAX_ADDONS = 8;
 const MAX_CART_ITEMS = 2 + MAX_ADDONS;
+const UNSCOPED_ADDON_PARENTS = ["package0", "package1", "package2", "plan0", "plan1", "plan2"];
+const CRO_OVERLAP = ['addon_conversion_audit', 'addon_cro_audit'];
+
+function addOnConflict(items) {
+  const hasAddon = items.some(id => itemGroup(id) === 'addon');
+  if (hasAddon && items.some(id => UNSCOPED_ADDON_PARENTS.includes(id)))
+    return 'Package and subscription extras need a scope review. Remove those extras or purchase them separately after confirming they are not included.';
+  if (CRO_OVERLAP.every(id => items.includes(id)))
+    return 'Choose either the website conversion audit or the comprehensive CRO audit, not both.';
+  return '';
+}
 const cartPage = document.getElementById('review');
 
 function itemGroup(id) {
@@ -96,7 +122,7 @@ function stripeDestination(value) {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && url.host === 'checkout.stripe.com' &&
-      !url.username && !url.password && url.pathname.split('/').some(part => TEST_SESSION.test(part)) ? url : null;
+      !url.username && !url.password && /^\/(?:c|g)\/pay\/cs_test_[A-Za-z0-9]+$/.test(url.pathname) ? url : null;
   } catch {
     return null;
   }
@@ -178,8 +204,10 @@ function initCart() {
     }
 
     const unavailable = selected.some(id => !selectionAllowed(id));
+    const conflict = addOnConflict(selected);
+    if (conflict) status.textContent = conflict;
     const resume = selected.some(id => PREBUILT.includes(id) && canResume(id));
-    review.disabled = !enabled || !selected.length || unavailable || busy;
+    review.disabled = !enabled || !selected.length || unavailable || !!conflict || busy;
     review.textContent = busy ? 'Opening checkout…' :
       loading ? 'Checking checkout availability…' :
       enabled ? (resume ? 'Resume sandbox checkout' : 'Continue to sandbox checkout') : 'Checkout not yet available';
@@ -218,7 +246,10 @@ function initCart() {
         status.textContent = 'You can add up to eight extras per checkout. Remove an extra to add another.';
         return;
       }
-      selected = normalizeCart([...selected, id]);
+      const candidate = normalizeCart([...selected, id]);
+      const conflict = addOnConflict(candidate);
+      if (conflict) { status.textContent = conflict; return; }
+      selected = candidate;
       status.textContent = catalog[id].name + ' is in your cart.';
       render();
       document.getElementById('cart').scrollIntoView({

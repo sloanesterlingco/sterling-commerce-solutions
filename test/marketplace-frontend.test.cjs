@@ -139,7 +139,7 @@ test('mobile/reduced-motion cart replaces selections per group while preserving 
   assert.match(env.ids.totals.textContent, /\$4,000.*\$129/);
 });
 
-test('future paid extras combine without altering storefront, package or plan choices and exclude consultation', async () => {
+test('add-ons allow acquisition but block unconfirmed package and plan combinations', async () => {
   const fixtures = {
     futureA: {name: 'Mock paid extra A', price: 25.45, group: 'addon'},
     futureB: {name: 'Mock paid extra B', price: 50, kind: 'addon'},
@@ -158,10 +158,11 @@ test('future paid extras combine without altering storefront, package or plan ch
   await env.buttons.store1.click();
   await env.buttons.package0.click();
   await env.buttons.plan2.click();
-  assert.match(env.ids.totals.textContent, /\$3,075\.45.*\$129/);
-  assert.deepEqual(env.get(cartKey), ['package0', 'plan2', 'futureA', 'futureB']);
+  assert.match(env.ids.totals.textContent, /\$4,075\.45.*\$0/);
+  assert.match(env.ids['checkout-status'].textContent, /scope review/);
+  assert.deepEqual(env.get(cartKey), ['store1', 'futureA', 'futureB']);
   await env.ids.review.click();
-  assert.deepEqual(JSON.parse(env.requests.at(-1).options.body).items, ['package0', 'plan2', 'futureA', 'futureB']);
+  assert.deepEqual(JSON.parse(env.requests.at(-1).options.body).items, ['store1', 'futureA', 'futureB']);
 });
 
 test('future extras require distinct IDs, cap at eight, and can be checked out separately', async () => {

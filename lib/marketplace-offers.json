@@ -1,0 +1,191 @@
+{
+  "offers": [
+    {
+      "id": "addon_llc",
+      "name": "LLC registration assistance",
+      "unitAmount": 14900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_llc"
+      ]
+    },
+    {
+      "id": "addon_ein",
+      "name": "EIN application assistance",
+      "unitAmount": 4900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_ein"
+      ]
+    },
+    {
+      "id": "addon_sales_tax",
+      "name": "Sales tax registration assistance",
+      "unitAmount": 14900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_sales_tax"
+      ]
+    },
+    {
+      "id": "addon_domain",
+      "name": "Domain registration and configuration",
+      "unitAmount": 9900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_domain"
+      ]
+    },
+    {
+      "id": "addon_email",
+      "name": "Professional business email setup",
+      "unitAmount": 9900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_email"
+      ]
+    },
+    {
+      "id": "addon_logo",
+      "name": "Custom logo and branding",
+      "unitAmount": 24900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_logo"
+      ]
+    },
+    {
+      "id": "addon_sourcing",
+      "name": "Product research and supplier sourcing",
+      "unitAmount": 29900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_sourcing"
+      ]
+    },
+    {
+      "id": "addon_merchant_center",
+      "name": "Google Merchant Center setup and compliance assistance",
+      "unitAmount": 24900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_merchant_center"
+      ]
+    },
+    {
+      "id": "addon_google_ads",
+      "name": "Google Ads campaign setup",
+      "unitAmount": 29900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_google_ads"
+      ]
+    },
+    {
+      "id": "addon_meta_ads",
+      "name": "Meta Ads campaign setup",
+      "unitAmount": 29900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_meta_ads"
+      ]
+    },
+    {
+      "id": "addon_microsoft_ads",
+      "name": "Microsoft Ads campaign setup",
+      "unitAmount": 19900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_microsoft_ads"
+      ]
+    },
+    {
+      "id": "addon_conversion_audit",
+      "name": "Website conversion audit",
+      "unitAmount": 19900,
+      "kind": "addon",
+      "serviceKeys": [
+        "conversion-audit"
+      ]
+    },
+    {
+      "id": "addon_clarity",
+      "name": "Microsoft Clarity and analytics setup",
+      "unitAmount": 14900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_clarity"
+      ]
+    },
+    {
+      "id": "addon_cro_audit",
+      "name": "Comprehensive CRO audit and action plan",
+      "unitAmount": 39900,
+      "kind": "addon",
+      "serviceKeys": [
+        "conversion-audit"
+      ]
+    },
+    {
+      "id": "addon_ai_concierge",
+      "name": "AI shopping concierge integration",
+      "unitAmount": 49900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_ai_concierge"
+      ]
+    },
+    {
+      "id": "addon_va",
+      "name": "Virtual assistant recruitment assistance",
+      "unitAmount": 29900,
+      "kind": "addon",
+      "serviceKeys": [
+        "addon_va"
+      ]
+    },
+    {
+      "id": "consult_gmc_remediation",
+      "name": "Google Merchant Center misrepresentation audit and remediation",
+      "kind": "consultation"
+    },
+    {
+      "id": "consult_cro_implementation",
+      "name": "CRO implementation",
+      "kind": "consultation"
+    },
+    {
+      "id": "consult_workflow",
+      "name": "Custom workflow automation",
+      "kind": "consultation"
+    },
+    {
+      "id": "consult_redesign",
+      "name": "Advanced storefront redesign",
+      "kind": "consultation"
+    },
+    {
+      "id": "consult_advertising",
+      "name": "Ongoing advertising management",
+      "kind": "consultation"
+    },
+    {
+      "id": "consult_specialized_sourcing",
+      "name": "Specialized product sourcing",
+      "kind": "consultation"
+    },
+    {
+      "id": "consult_sterling_hat",
+      "name": "Sterling Hat Co. acquisition",
+      "kind": "consultation"
+    }
+  ],
+  "blockedAddonParents": [
+    "package0",
+    "package1",
+    "package2",
+    "plan0",
+    "plan1",
+    "plan2"
+  ]
+}

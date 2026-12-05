@@ -9,7 +9,7 @@ const {createAvailabilityHandler}=require('../api/marketplace-availability');
 const {createStatusHandler}=require('../api/marketplace-status');
 const ORIGIN='https://scs-test-fixture.vercel.app', ID='cs_test_examplevalid0000123';
 const env={VERCEL_ENV:'preview',MARKETPLACE_SANDBOX_CHECKOUT:'1'};
-const priceMap=Object.fromEntries(Object.keys(entries).map((id,i)=>[id,'price_abcdefgh'+i]));
+const priceMap=Object.fromEntries(Object.keys(entries).filter(id=>entries[id].kind!=='consultation').map((id,i)=>[id,'price_abcdefgh'+i]));
 function responseStub(){
   return {headers:{},setHeader(k,v){this.headers[k]=v;},status(x){this.code=x;return this;},json(x){this.result=x;return this;}};
 }
@@ -29,14 +29,15 @@ function fakeDependencies(){
     bindSession:async({attemptId,sessionId})=>{attempts.get(attemptId).sessionId=sessionId;}
   };
   function session(data){
-    return {id:ID,url:'https://checkout.stripe.com/c/pay/'+ID,livemode:false,status:'open',
+    return {id:ID,url:'https://checkout.stripe.com/g/pay/'+ID,livemode:false,status:'open',
       payment_status:'unpaid',client_reference_id:data.client_reference_id,metadata:data.metadata};
   }
   const stripe={
     prices:{retrieve:async id=>{
       readPrices.push(id);
-      const expected=entries[Object.keys(priceMap).find(k=>priceMap[k]===id)];
-      return {id,livemode:false,active:true,unit_amount:expected.unitAmount,currency:'usd',billing_scheme:'per_unit',
+      const offer=Object.keys(priceMap).find(k=>priceMap[k]===id);
+      const expected=entries[offer];
+      return {id,lookup_key:'scs-marketplace-qa-'+offer,metadata:{marketplace_item:offer},livemode:false,active:true,unit_amount:expected.unitAmount,currency:'usd',billing_scheme:'per_unit',
         type:expected.recurring?'recurring':'one_time',recurring:expected.recurring?{interval:'month',interval_count:1,usage_type:'licensed'}:null};
     }},
     checkout:{sessions:{create:async (p,o)=>{
@@ -68,9 +69,10 @@ test('one-time, subscription and mixed Checkout are server-priced',async()=>{
     const f=fakeDependencies(), attemptId=randomUUID(), result=await f.run({items,attemptId});
     assert.equal(result.code,200);
     const [params,options]=f.calls[0];
-    assert.equal(params.mode,mode);assert.deepEqual(params.payment_method_types,['card']);
+    assert.equal(params.mode,mode);assert.deepEqual(params.allowed_payment_method_types,['card']);
     assert.equal(params.line_items.length,items.length);
     assert.equal(params.line_items.reduce((sum,p)=>sum+entries[Object.keys(priceMap).find(k=>priceMap[k]===p.price)].unitAmount,0),expected);
+    assert.equal(options.apiVersion,'2026-11-18.endive');
     assert.equal(options.idempotencyKey,'scs-marketplace-sandbox-v1:'+attemptId);
     assert.equal(params.metadata.scs_marketplace,'sandbox_v1');
     assert.equal(params.expires_at,1780003600);
@@ -140,7 +142,7 @@ test('future approved add-ons work independently and alongside packages or month
   assert.equal(check('consult_fixture'),null);
   assert.equal(check('store1','consult_fixture'),null);
   assert.equal(c.entries.consult_fixture.inquiryPath,'/contact/');
-  assert.equal(Object.keys(entries).length,8);
+  assert.equal(Object.keys(entries).filter(id=>entries[id].kind!=='consultation').length,24);
 });
 
 test('paused remote checkout fails closed at the API and does not call Stripe Checkout',async()=>{
@@ -151,4 +153,24 @@ test('paused remote checkout fails closed at the API and does not call Stripe Ch
     getStore:()=>({acceptsNewCheckout:async()=>false,getAvailability:async()=>assert.fail('paused')})});
   const res=responseStub();await h({method:'GET'},res);
   assert.deepEqual(res.result,{enabled:false});
+});
+
+test('real sandbox catalog allows add-on-only, blocks duplicated services and unconfirmed inclusions', async()=>{
+  const f=fakeDependencies();
+  assert.equal((await f.run({items:['addon_logo','addon_email'],attemptId:randomUUID()})).code,200);
+  const [params]=f.calls[0]; assert.equal(params.mode,'payment');
+  assert.deepEqual(params.line_items.map(x=>x.price).sort(),[priceMap.addon_logo,priceMap.addon_email].sort());
+  for(const ids of [['addon_cro_audit','addon_conversion_audit'],['package1','addon_logo'],['plan0','addon_clarity'],['consult_sterling_hat'],['consult_workflow']]){
+    assert.equal((await f.run({items:ids,attemptId:randomUUID()})).code,400);
+  }
+  assert.equal(f.calls.length,1);
+  assert.equal((await f.run({items:['store2','addon_logo'],attemptId:randomUUID()})).code,200);
+});
+
+test('same-dollar wrong sandbox SKU never creates a session or inventory hold',async()=>{
+  const f=fakeDependencies(); const old=f.stripe.prices.retrieve;
+  f.stripe.prices.retrieve=async id=>({...await old(id),lookup_key:'scs-marketplace-qa-store2',metadata:{marketplace_item:'store2'}});
+  assert.equal((await f.run({items:['store1'],attemptId:randomUUID()})).code,503);
+  assert.equal(f.calls.length,0);
+  assert.equal(f.reservations.size,0);
 });

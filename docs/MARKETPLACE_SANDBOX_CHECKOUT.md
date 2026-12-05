@@ -2,7 +2,7 @@
 
 ## Scope
 
-The existing marketplace is unchanged visually. Sterling Hat Co. ($27,900) has no chargeable SKU and remains an acquisition inquiry. The locked server catalog uses USD:
+This is a sandbox-only integration branch, not the live marketplace. Sterling Hat Co. ($27,900) has no chargeable SKU and remains an acquisition inquiry. The locked server catalog uses USD:
 
 | ID | Offer | Price |
 | --- | --- | --- |
@@ -15,14 +15,14 @@ The existing marketplace is unchanged visually. Sterling Hat Co. ($27,900) has n
 | plan1 | Business Intelligence | $99/month |
 | plan2 | Business Concierge | $129/month |
 
-Each cart can contain one one-time item, one monthly plan, or both. The server validates SKU cardinality and retrieves the configured Stripe Prices, checking exact amounts/currency, active test mode and recurrence. A mixed cart uses Stripe subscription Checkout: its one-time item is on the initial invoice only (e.g., $4,079 initially, $79/month afterward for Eloveya + Navigator, before any production tax treatment). Checkout is card-only in this preview.
+A cart can include at most one acquisition or package, one monthly plan, and up to eight approved one-time add-ons. Add-on-only carts and add-ons alongside acquisitions are supported. Add-ons with packages or monthly plans are temporarily blocked pending exact included-service mapping. Base one-time plus monthly checkouts work. The server validates SKU cardinality and retrieves the configured Stripe Prices, checking exact amounts/currency, active test mode and recurrence. A mixed cart uses Stripe subscription Checkout: its one-time item is on the initial invoice only (e.g., $4,079 initially, $79/month afterward for Eloveya + Navigator, before any production tax treatment). Checkout is card-only in this preview. Session creation is pinned to the sandbox-verified Stripe API version 2026-11-18.endive, uses allowed_payment_method_types, and recognizes both exact Stripe-hosted /c/pay and /g/pay paths. Verify the Stripe webhook event API version against supported event shapes before activation.
 
 The production handler remains locked even if someone accidentally sets the feature flag or copies a test key to Production. Live mode is not implemented. Do not merge/promote as a route to enabling live payments.
 
 ## Owner/administrator prerequisites (nothing in chat, code, or client variables)
 
 1. Confirm the target is the Sterling Commerce Solutions Vercel project. Use an authenticated, protected Preview scoped to this integration branch. Use the specific deployment URL shown by Vercel; the POST validates the browser origin against `VERCEL_URL`. Confirm the public production alias is unchanged and checkout remains disabled.
-2. In the **Sterling Stripe sandbox**, create or verify eight active USD Prices with the exact amounts above, monthly licensed billing for the three plans, no trial, and no live data. Add Preview-only `MARKETPLACE_STRIPE_PRICE_IDS` as a JSON object keyed by the eight IDs. Never use Stripe prices from live mode.
+2. In the **Sterling Stripe sandbox**, verify 24 active USD Prices (eight above plus 16 approved one-time add-ons in `lib/marketplace-offers.json`), monthly licensed billing for the three plans, no trial, and no live data. Add Preview-only `MARKETPLACE_STRIPE_PRICE_IDS` as a JSON object keyed by all 24 purchasable IDs. Never use Stripe prices from live mode.
 3. Save `MARKETPLACE_STRIPE_SECRET_KEY` privately in Vercel Preview, using a restricted sandbox key with only Price read, Checkout session write/read and required expandable payment/invoice read permissions where Stripe exposes them. Never put keys in exported logs, files, chat or a public URL.
 4. Verify the authorized dedicated development project `sterling-financial-vault-dev` has its `(default)` Firestore database available and no live financial-vault customers/files will be used. Securely provision a test-only service account with the minimum authorized Firestore access; add `MARKETPLACE_FIREBASE_PROJECT_ID` and `MARKETPLACE_FIREBASE_SERVICE_ACCOUNT_JSON` only to the protected branch Preview. Firestore Admin uses [IAM](https://docs.cloud.google.com/firestore/native/docs/security/iam), not client Security Rules. Verify the principal has no production roles and can read and transact on Checkout records in this development database. Use a separately authorized isolated build if test data cannot be safely separated. Both store locks live in one sandbox namespace across previews; do not copy or reset them for another deployment.
 5. Register the Stripe **sandbox** webhook for the protected Preview's `/api/marketplace-webhook` with events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, and `checkout.session.async_payment_failed`. Use Vercel's approved automation bypass method for the webhook if needed without unprotecting the browser preview for everyone. Keep the bypass token private. Save that endpoint's `MARKETPLACE_STRIPE_WEBHOOK_SECRET` in Preview only (not the secret from Stripe CLI or another endpoint). Run a signed delivery and confirm 2xx.
