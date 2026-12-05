@@ -122,3 +122,23 @@ test('availability is disabled on production or unavailable storage',async()=>{
     getStore:()=>({getAvailability:async()=>{throw new Error('offline');}})});
   res=responseStub();await h({method:'GET'},res);assert.deepEqual(res.result,{enabled:false});
 });
+
+test('future approved add-ons work independently and alongside packages or monthly plans',()=>{
+  const {createCatalog}=require('../lib/marketplace-catalog.cjs');
+  // Test-only amounts and IDs, never present in the customer catalog or Stripe.
+  const offers=[{id:'addon_fixture_a',name:'Fixture A',kind:'addon',unitAmount:1,serviceKeys:['fixture-a']},
+    {id:'addon_fixture_b',name:'Fixture B',kind:'addon',unitAmount:2,serviceKeys:['fixture-b']},
+    {id:'addon_fixture_alias',name:'Fixture alias',kind:'addon',unitAmount:1,serviceKeys:['fixture-a']},
+    {id:'consult_fixture',name:'Fixture consultation',kind:'consultation'}];
+  const c=createCatalog({offers,inclusions:{package0:['fixture-a']}});
+  const check=(...items)=>c.parseCart({items,attemptId:randomUUID()});
+  assert.equal(check('addon_fixture_a','addon_fixture_b').mode,'payment');
+  assert.equal(check('store1','plan0','addon_fixture_a','addon_fixture_b').mode,'subscription');
+  assert.equal(check('package0','addon_fixture_a'),null);
+  assert.equal(check('addon_fixture_a','addon_fixture_alias'),null);
+  assert.equal(check('addon_fixture_a','addon_fixture_a'),null);
+  assert.equal(check('consult_fixture'),null);
+  assert.equal(check('store1','consult_fixture'),null);
+  assert.equal(c.entries.consult_fixture.inquiryPath,'/contact/');
+  assert.equal(Object.keys(entries).length,8);
+});

@@ -35,10 +35,10 @@ class El {
   scrollIntoView(options) { this.scrollOptions = options; }
 }
 
-function ui({which = 'cart', query = '', initial = {}, fetch = async () => [200, AVAILABLE], touch = false} = {}) {
+function ui({which = 'cart', query = '', initial = {}, fetch = async () => [200, AVAILABLE], touch = false, fixtures = {}} = {}) {
   const html = which === 'cart' ? marketplace : returnPage;
   const ids = Object.fromEntries([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => [id, new El()]));
-  const buttons = Object.fromEntries(storeIDs.map(id => {
+  const buttons = Object.fromEntries([...storeIDs, ...Object.keys(fixtures)].map(id => {
     const button = new El();
     button.dataset.select = id;
     return [id, button];
@@ -73,7 +73,8 @@ function ui({which = 'cart', query = '', initial = {}, fetch = async () => [200,
     window, location, URLSearchParams, URL, AbortController, crypto: {randomUUID},
   };
   const settle = () => new Promise(resolve => setImmediate(resolve));
-  vm.runInNewContext(script, sandbox, {filename: 'marketplace-checkout.js'});
+  vm.runInNewContext(script.replace('const catalog = Object.freeze({',
+    () => `const catalog = Object.freeze({...${JSON.stringify(fixtures)},`), sandbox, {filename: 'marketplace-checkout.js'});
   return {
     ids, buttons, requests, navigations, settle,
     get: key => JSON.parse(memory.get(key) ?? 'null'),
@@ -136,6 +137,56 @@ test('mobile/reduced-motion cart replaces selections per group while preserving 
   assert.equal(env.ids.cart.scrollOptions.behavior, 'auto');
   assert.deepEqual(env.get(cartKey), ['store2', 'plan2']);
   assert.match(env.ids.totals.textContent, /\$4,000.*\$129/);
+});
+
+test('future paid extras combine without altering storefront, package or plan choices and exclude consultation', async () => {
+  const fixtures = {
+    futureA: {name: 'Mock paid extra A', price: 25.45, group: 'addon'},
+    futureB: {name: 'Mock paid extra B', price: 50, kind: 'addon'},
+    futureC: {name: 'Mock inquiry only', price: 300, group: 'consultation'},
+    futureD: {name: 'Mock unsupported recurring extra', price: 9, group: 'addon', monthly: true},
+  };
+  const env = ui({fixtures, touch: true, initial: {[cartKey]: ['futureC', 'futureD']},
+    fetch: async url => url.endsWith('availability') ? [200, AVAILABLE] : [200, {url: HOSTED_URL}]});
+  await env.settle();
+  assert.deepEqual(env.get(cartKey), []);
+  await env.buttons.futureC.click();
+  assert.equal(env.buttons.futureC.disabled, true);
+  await env.buttons.futureB.click();
+  await env.buttons.futureA.click();
+  await env.buttons.futureA.click();
+  await env.buttons.store1.click();
+  await env.buttons.package0.click();
+  await env.buttons.plan2.click();
+  assert.match(env.ids.totals.textContent, /\$3,075\.45.*\$129/);
+  assert.deepEqual(env.get(cartKey), ['package0', 'plan2', 'futureA', 'futureB']);
+  await env.ids.review.click();
+  assert.deepEqual(JSON.parse(env.requests.at(-1).options.body).items, ['package0', 'plan2', 'futureA', 'futureB']);
+});
+
+test('future extras require distinct IDs, cap at eight, and can be checked out separately', async () => {
+  const fixtures = Object.fromEntries(Array.from({length: 9}, (_, i) => [`extra${i}`, {name: `Mock extra ${i}`, price: 50, group: 'addon'}]));
+  const firstEight = Object.keys(fixtures).slice(0, 8);
+  const env = ui({fixtures, initial: {[cartKey]: [...firstEight, 'extra0', 'extra8']},
+    fetch: async url => url.endsWith('availability') ? [200, AVAILABLE] : [200, {url: HOSTED_URL}]});
+  await env.settle();
+  await env.buttons.extra8.click();
+  assert.match(env.ids['checkout-status'].textContent, /up to eight extras/);
+  assert.deepEqual(env.get(cartKey), firstEight);
+  await env.ids.review.click();
+  assert.deepEqual(JSON.parse(env.requests.at(-1).options.body).items, firstEight);
+});
+
+test('a future combined statement displays all paid checkout items but never consultation', async () => {
+  const fixtures = {extra: {name: 'Mock paid extra', price: 25, group: 'addon'},
+    inquiry: {name: 'Mock free inquiry', group: 'consultation'}};
+  const ids = ['store1', 'plan0', 'extra'];
+  const env = ui({which: 'return', query: '?session_id=' + sessionId, fixtures,
+    initial: {[cartKey]: ids, [sessionsKey]: {[sessionId]: ids.join(',')}},
+    fetch: async () => [200, {state: 'confirmed', itemNames: ['Eloveya', 'Business Navigator', 'Mock paid extra', 'Mock free inquiry']}]});
+  await env.settle();
+  assert.deepEqual(env.ids['confirmation-items'].children.map(li => li.textContent), ['Eloveya', 'Business Navigator', 'Mock paid extra']);
+  assert.deepEqual(env.get(cartKey), []);
 });
 
 test('network error, deceptive redirect, and a live Stripe session all fail closed and retain same retry ID', async () => {

@@ -1,6 +1,8 @@
 'use strict';
 
 // Display prices only. The server independently maps these catalog IDs to Stripe prices.
+// Future approved paid extras use group: 'addon' and a matching server catalog ID.
+// Items marked 'consultation' never enter this cart. No extras are offered yet.
 const catalog = Object.freeze({
   store1: {name: 'Eloveya', price: 4000, monthly: false},
   store2: {name: 'Crown Paw & Feather', price: 4000, monthly: false},
@@ -17,17 +19,30 @@ const SESSION_KEY = 'scs-marketplace-sandbox-sessions';
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const TEST_SESSION = /^cs_test_[A-Za-z0-9]+$/;
 const PREBUILT = ['store1', 'store2'];
+const MAX_ADDONS = 8;
+const MAX_CART_ITEMS = 2 + MAX_ADDONS;
 const cartPage = document.getElementById('review');
+
+function itemGroup(id) {
+  if (typeof id !== 'string' || !Object.hasOwn(catalog, id)) return null;
+  const item = catalog[id];
+  const group = item.group ?? item.kind;
+  if (group === 'consultation') return null;
+  if (group === 'addon') return item.monthly ? null : 'addon';
+  return item.monthly ? 'monthly' : 'one-time';
+}
 
 function normalizeCart(value) {
   if (!Array.isArray(value)) return [];
   let one, plan;
+  const addons = new Set();
   for (const id of value) {
-    if (typeof id !== 'string' || !Object.hasOwn(catalog, id)) continue;
-    if (catalog[id].monthly) plan = id;
-    else one = id;
+    const group = itemGroup(id);
+    if (group === 'monthly') plan = id;
+    else if (group === 'one-time') one = id;
+    else if (group === 'addon' && addons.size < MAX_ADDONS) addons.add(id);
   }
-  return [one, plan].filter(Boolean);
+  return [one, plan, ...[...addons].sort()].filter(Boolean);
 }
 
 function cartID(items) {
@@ -101,7 +116,10 @@ function initCart() {
   let attempts = safeRecord(readMemory(ATTEMPTS_KEY));
   let sessions = safeRecord(readMemory(SESSION_KEY));
   let availability = {}, enabled = false, loading = true, busy = false, availabilityCheck = 0;
-  const money = price => price.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0});
+  const money = price => price.toLocaleString('en-US', {
+    style: 'currency', currency: 'USD', maximumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
+  });
 
   if (new URLSearchParams(location.search).get('checkout') === 'canceled') {
     status.textContent = 'You left checkout before confirmation. Your cart is still here. An unpaid storefront reservation can remain until the Stripe session expires.';
@@ -113,8 +131,8 @@ function initCart() {
   }
 
   function selectionAllowed(id) {
-    return !PREBUILT.includes(id) || !enabled || availability[id] === 'available' ||
-      (selected.includes(id) && canResume(id));
+    return itemGroup(id) !== null && (!PREBUILT.includes(id) || !enabled || availability[id] === 'available' ||
+      (selected.includes(id) && canResume(id)));
   }
 
   function render() {
@@ -194,7 +212,12 @@ function initCart() {
   for (const button of buttons) {
     button.addEventListener('click', () => {
       const id = button.dataset.select;
-      if (busy || !Object.hasOwn(catalog, id) || !selectionAllowed(id)) return;
+      if (busy || !selectionAllowed(id)) return;
+      if (itemGroup(id) === 'addon' && !selected.includes(id) &&
+          selected.filter(value => itemGroup(value) === 'addon').length >= MAX_ADDONS) {
+        status.textContent = 'You can add up to eight extras per checkout. Remove an extra to add another.';
+        return;
+      }
       selected = normalizeCart([...selected, id]);
       status.textContent = catalog[id].name + ' is in your cart.';
       render();
@@ -309,8 +332,8 @@ function initReturn() {
       note.textContent = 'The test checkout is complete. Nothing was charged, transferred, or provisioned. For an actual purchase, we’ll contact you to arrange onboarding and agree any handover steps.';
       itemList.replaceChildren();
       if (Array.isArray(result.data.itemNames)) {
-        const allowed = new Set(Object.values(catalog).map(item => item.name));
-        for (const name of [...new Set(result.data.itemNames)].filter(name => allowed.has(name)).slice(0, 2)) {
+        const allowed = new Set(Object.keys(catalog).filter(itemGroup).map(id => catalog[id].name));
+        for (const name of [...new Set(result.data.itemNames)].filter(name => allowed.has(name)).slice(0, MAX_CART_ITEMS)) {
           const li = document.createElement('li');
           li.textContent = name;
           itemList.append(li);

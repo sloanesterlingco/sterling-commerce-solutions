@@ -39,7 +39,7 @@ function createCheckoutHandler({
     try { body = typeof req.body === 'string' ? (req.body.length <= 4096 ? JSON.parse(req.body) : null) : req.body; }
     catch { return response(res,400,{ error:'We could not read the cart.' }); }
     const cart = parseCart(body);
-    if (!cart) return response(res,400,{ error:'Choose one storefront or package and/or one monthly plan.' });
+    if (!cart) return response(res,400,{ error:'Check your selections. Choose at most one storefront or package, one monthly plan, and eligible one-time services. A service already covered cannot be charged separately.' });
     let store, stripe, itemPrices;
     try {
       stripe = getStripe();

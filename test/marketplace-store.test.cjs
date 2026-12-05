@@ -163,6 +163,67 @@ test('service, recurring and mixed orders settle the exact first payment without
   }
 });
 
+test('one-time add-ons settle alone or in a mixed cart; duplicate, recurring and noncanonical extras are rejected',async()=>{
+  const addon=(id, unitAmount=3100)=>({id:`addon_${id}`,kind:'addon',priceId:`price_mock_addon_${id}`,unitAmount,recurring:false});
+  const design=addon('design');
+  const training=addon('training',4500);
+  const extras=Array.from({length:8},(_,i)=>addon(`extra_${i}`));
+  for(const items of [[design,training],[service,plan,design,training],[storefront,plan,...extras]]) {
+    const {r}=store();
+    const cfg=config(a1,items);
+    const attempt=await r.createAttempt(cfg);
+    assert.deepEqual(await r.createAttempt(config(a1,[...items].reverse())),attempt);
+    assert.equal(attempt.items.filter(i=>i.kind==='addon').length,items.filter(i=>i.kind==='addon').length);
+    await r.reserveStore({sku:cfg.sku,attemptId:a1});
+    await r.bindSession({sku:cfg.sku,attemptId:a1,sessionId:s1});
+    const session=checkout({items});
+    // Stripe's output order isn't important. Every price must still occur once.
+    session.line_items.data.reverse();
+    assert.equal((await r.applyStripeEvent({event:evt(session),session})).status,'paid');
+    const order=await r.loadOrder(s1);
+    assert.deepEqual(order.itemIds,[...items.map(i=>i.id)].sort((a,b)=>a.localeCompare(b)));
+    assert.equal(order.amountTotal,items.reduce((n,i)=>n+i.unitAmount,0));
+    assert.deepEqual(await r.getAvailability(),{store1:cfg.sku?'sold':'available',store2:'available'});
+  }
+  for(const items of [
+    [service,plan,...extras,design],
+    [...extras,design],
+    [service,service,design],
+    [storefront,service,design],
+    [plan,{...plan,id:'plan1',priceId:'price_other_plan'},design],
+    [service,design,design],
+    [service,design,{...training,priceId:design.priceId}],
+    [service,{...training,recurring:true}],
+    [service,{...training,id:'bogus_training'}],
+    [service,{...training,kind:'consultation'}],
+    [service,{...training,kind:undefined}],
+    [{...storefront,kind:'addon'}]
+  ]) {
+    const {r}=store();
+    await assert.rejects(()=>r.createAttempt(config(a1,items)),{code:'INVALID_ORDER'});
+  }
+  const {r}=store();
+  const items=[service,plan,design,training];
+  await r.createAttempt(config(a1,items));
+  await r.bindSession({sku:null,attemptId:a1,sessionId:s1});
+  const session=checkout({items});
+  session.line_items.data[3]=structuredClone(session.line_items.data[2]);
+  await assert.rejects(()=>r.applyStripeEvent({event:evt(session),session}),{code:'SESSION_MISMATCH'});
+  assert.equal((await r.loadOrder(s1)).status,'pending');
+});
+
+test('pre-existing marketplace attempts retry against identical kind-normalized items',async()=>{
+  const {r,db}=store();
+  const cfg=config(a1,[service,plan]);
+  const attempt=await r.createAttempt(cfg);
+  for(const [path,value] of db.values){
+    if(path.endsWith(`/attempts/${a1}`)) db.values.set(path,{...value,items:value.items.map(({kind,...legacy})=>legacy)});
+  }
+  const currentCfg={...cfg,items:[{...plan,kind:'plan'},{...service,kind:'package'}]};
+  const retried=await r.createAttempt(currentCfg);
+  assert.equal(retried.createdAtMs,attempt.createdAtMs);
+});
+
 test('rejects live events, tampered metadata, price, quantity, taxes, interval and payment mismatch',async()=>{
   for(const [mutate, code] of [
     [s=>{s.livemode=true;},'SESSION_MISMATCH'],
