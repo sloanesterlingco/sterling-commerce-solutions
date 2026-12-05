@@ -119,7 +119,7 @@ test('availability is disabled on production or unavailable storage',async()=>{
   let res=responseStub();await createAvailabilityHandler()({method:'GET'},res);
   assert.deepEqual(res.result,{enabled:false});
   const h=createAvailabilityHandler({gate:()=>{},origin:()=>ORIGIN,getStripe:()=>({}),prices:()=>priceMap,
-    getStore:()=>({getAvailability:async()=>{throw new Error('offline');}})});
+    getStore:()=>({acceptsNewCheckout:async()=>true,getAvailability:async()=>{throw new Error('offline');}})});
   res=responseStub();await h({method:'GET'},res);assert.deepEqual(res.result,{enabled:false});
 });
 
@@ -141,4 +141,14 @@ test('future approved add-ons work independently and alongside packages or month
   assert.equal(check('store1','consult_fixture'),null);
   assert.equal(c.entries.consult_fixture.inquiryPath,'/contact/');
   assert.equal(Object.keys(entries).length,8);
+});
+
+test('paused remote checkout fails closed at the API and does not call Stripe Checkout',async()=>{
+  const f=fakeDependencies(); f.store.createAttempt=async()=>{throw Object.assign(new Error('paused'),{code:'CHECKOUT_PAUSED'});};
+  assert.equal((await f.run({items:['plan0'],attemptId:randomUUID()})).code,503);
+  assert.equal(f.calls.length,0);
+  const h=createAvailabilityHandler({gate:()=>{},origin:()=>ORIGIN,getStripe:()=>({}),prices:()=>priceMap,
+    getStore:()=>({acceptsNewCheckout:async()=>false,getAvailability:async()=>assert.fail('paused')})});
+  const res=responseStub();await h({method:'GET'},res);
+  assert.deepEqual(res.result,{enabled:false});
 });

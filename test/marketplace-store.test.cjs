@@ -293,3 +293,24 @@ test('webhook rejects oversize, unsupported methods and live events; ignores unr
   assert.equal((await off.handler(off.request(event))).status,503);
   assert.equal(off.calls.length,0);
 });
+
+test('shared sandbox pause blocks new attempts while signed payments and expirations still settle',async()=>{
+  const control='scs_marketplace_checkout_sandbox_v1/sandbox/operator/checkout';
+  for (const expired of [false,true]){
+    const db=memory(), r=createMarketplaceStore({db,requireCheckoutControl:true});
+    assert.equal(await r.acceptsNewCheckout(),false);
+    await assert.rejects(()=>r.createAttempt(config()),{code:'CHECKOUT_PAUSED'});
+    db.values.set(control,{acceptNewCheckout:true});
+    await acquire(r);await r.bindSession({sku:'store1',attemptId:a1,sessionId:s1});
+    db.values.set(control,{acceptNewCheckout:false});
+    assert.equal(await r.acceptsNewCheckout(),false);
+    await assert.rejects(()=>r.createAttempt(config(a2,[plan])),{code:'CHECKOUT_PAUSED'});
+    const session=expired?checkout({status:'expired',paymentStatus:'unpaid',intentStatus:'canceled'}):checkout();
+    const {handler,request}=await webhookHarness({apply:r.applyStripeEvent,resultSession:session});
+    const event=evt(session,expired?'checkout.session.expired':'checkout.session.completed');
+    event.data.object.object='checkout.session';
+    const res=await handler(request(event));assert.equal(res.status,200);
+    assert.equal((await res.json()).status,expired?'expired':'paid');
+    assert.equal((await r.getAvailability()).store1,expired?'available':'sold');
+  }
+});

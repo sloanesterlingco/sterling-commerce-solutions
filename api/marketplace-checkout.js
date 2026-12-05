@@ -80,6 +80,7 @@ function createCheckoutHandler({
       await store.bindSession({ sku, attemptId, sessionId:session.id });
       return response(res,200,link);
     } catch (e) {
+      if (e?.code === 'CHECKOUT_PAUSED') return response(res,503,{ error:'Sandbox checkout is not available.' });
       if (e?.code === 'ATTEMPT_CONFLICT' || e?.code === 'STORE_UNAVAILABLE')
         return response(res,409,{ error:'This storefront is reserved or this checkout is no longer available.' });
       return response(res,503,{ error:'Checkout could not be confirmed. Retry this cart without changing its selections.' });

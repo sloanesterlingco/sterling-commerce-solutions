@@ -14,7 +14,11 @@ function createAvailabilityHandler({
     }
     try { gate(); origin(); getStripe(); prices(); }
     catch { return response(res,200,{ enabled:false }); }
-    try { return response(res,200,{ enabled:true, availability: await getStore().getAvailability() }); }
+    try {
+      const store = getStore();
+      if (!(await store.acceptsNewCheckout())) return response(res,200,{ enabled:false });
+      return response(res,200,{ enabled:true, availability: await store.getAvailability() });
+    }
     catch { return response(res,503,{ enabled:false }); }
   };
 }
