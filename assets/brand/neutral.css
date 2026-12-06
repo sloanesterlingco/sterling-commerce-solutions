@@ -1,0 +1,25 @@
+/* Sterling neutral palette; shared across corporate pages. */
+:root{--ink:#292929;--muted:#66615b;--line:#dedbd3;--paper:#f7f5f0;--green:#292929;--forest:#292929}
+body{background:#f7f5f0!important;color:#292929!important}
+.scs-universal-header,.scs-universal-footer{background:#292929!important}
+.scs-shell img{filter:grayscale(1) sepia(.25)}
+main button:not(.secondary):not(.outline):not(.tier-choice):not([disabled]),main .button:not(.secondary):not(.outline){background:#292929!important;color:white!important;border-color:#292929!important}
+main input[type=checkbox],main input[type=radio],main input[type=range]{accent-color:#76654c!important}
+main .hero:not(:has(.hero-image)):not(:has(video)){background-color:#292929!important}
+main .cta{background:#292929!important}
+main .builder{background:#292929!important}
+main .builder-panel{background:#383838!important}
+main .calc-body .result{background:#e9e5dc!important;color:#292929!important}
+main #addons,main .purchase-options #addons{background:#f7f5f0!important;color:#292929!important;border:1px solid #dedbd3}
+main #addons h2,main #addons h3,main #addons p,main #addons .eyebrow,main #addons .service-category,main #addons .service-group>summary,main #addons .group-count,main #addons .service-row label,main #addons .service-row strong,main #addons .service-row summary{color:#292929!important}
+main #addons .service-list{background:transparent!important}
+main #addons .service-group{border-color:#dedbd3!important}
+main #addons .service-row,main #addons .service-row:nth-child(even),main #addons .transfer-details{background:#fff!important;border-color:#dedbd3!important}
+main #addons .service-row:has(input:checked){background:#eee9df!important;border-color:#a18e70!important}
+main #addons .service-row input{color-scheme:light!important;accent-color:#76654c!important}
+main #addons :focus-visible{outline-color:#76654c!important}
+main .cart{background:#e9e5dc!important;color:#292929!important}
+main .service-row:has(input:checked){background:#eee9df!important}
+#mobile-cart-bar{background:white!important;color:#292929!important;border-color:#dedbd3!important}
+#mobile-cart-bar button{background:#292929!important;color:white!important}
+main .mobile-section-nav a{background:white!important;color:#292929!important;border-color:#dedbd3!important}
