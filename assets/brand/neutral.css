@@ -3,7 +3,7 @@
 body{background:#f7f5f0!important;color:#292929!important}
 .scs-universal-header,.scs-universal-footer{background:#292929!important}
 .scs-shell img{filter:grayscale(1) sepia(.25)}
-main button:not(.secondary):not(.outline):not(.tier-choice):not([disabled]),main .button:not(.secondary):not(.outline){background:#292929!important;color:white!important;border-color:#292929!important}
+main button:not(.secondary):not(.outline):not(.tier-choice):not(.preview):not([data-open]):not([disabled]),main .button:not(.secondary):not(.outline){background:#292929!important;color:white!important;border-color:#292929!important}
 main input[type=checkbox],main input[type=radio],main input[type=range]{accent-color:#76654c!important}
 main .hero:not(:has(.hero-image)):not(:has(video)){background-color:#292929!important}
 main .cta{background:#292929!important}
@@ -23,3 +23,6 @@ main .service-row:has(input:checked){background:#eee9df!important}
 #mobile-cart-bar{background:white!important;color:#292929!important;border-color:#dedbd3!important}
 #mobile-cart-bar button{background:#292929!important;color:white!important}
 main .mobile-section-nav a{background:white!important;color:#292929!important;border-color:#dedbd3!important}
+
+.scs-universal-header .scs-shell img{filter:grayscale(1) contrast(1.12);mix-blend-mode:screen;background:transparent!important;box-shadow:none!important;object-fit:contain}
+@media(max-width:600px){.scs-universal-header .scs-shell img{width:clamp(150px,48vw,200px);height:auto}.scs-universal-header .scs-shell{gap:12px;min-height:70px}}
