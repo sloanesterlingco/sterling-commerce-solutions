@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node scripts/locked-check.cjs",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [
