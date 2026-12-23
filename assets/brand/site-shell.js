@@ -9,6 +9,66 @@
     recorded.add(lead.event_id);
     try {
       (window.dataLayer ||= []).push({event:lead.event,lead_type:lead.lead_type,event_id:lead.event_id});
+      if(lead.event==='generate_lead')window.scsMeasureLead?.(lead);
     } catch { /* Analytics must not interrupt the confirmation. */ }
   };
+})();
+;(()=>{
+  const domain='sterlingcommercesolutions.com';
+  if(![domain,'www.'+domain].includes(location.hostname)||window.scsPrivacyLoaded)return;
+  window.scsPrivacyLoaded=true;
+  const key='scs-analytics-v1',gtm='GTM-WMM2RVTX',ga='G-MPF38EYL5V',clarityId='zxdbi6vzyf';
+  let choice;
+  try{choice=localStorage.getItem(key)}catch{}
+  if(navigator.globalPrivacyControl)choice='no';
+  const panel=document.createElement('section');
+  panel.setAttribute('aria-label','Optional analytics');
+  panel.style.cssText='position:fixed;inset:auto 12px 12px;max-width:650px;margin:auto;padding:16px;background:#fff;color:#202827;box-shadow:0 3px 28px #0004;border:1px solid #ccc;border-radius:12px;z-index:10000;font:15px/1.45 Arial,sans-serif;max-height:80vh;overflow:auto';
+  panel.innerHTML='<strong>Optional analytics</strong><p style="font:inherit;color:inherit;margin:6px 0 10px">May we use cookies, Google Analytics and Microsoft Clarity to measure visits and review masked session recordings and heatmaps? Both free checks work either way. <a href="/privacy-policy" style="color:inherit;text-decoration:underline">Privacy policy</a></p>';
+  const button=(text,fn)=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=text;b.onclick=fn;
+    b.style.cssText='display:inline-block;padding:10px 14px;margin:3px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;font:15px Arial,sans-serif';
+    return b;
+  };
+  let running=false;
+  function decide(value){
+    panel.hidden=true;
+    try{localStorage.setItem(key,value)}catch{}
+    if(value==='yes')start();
+    else if(running){
+      window['ga-disable-'+ga]=true;
+      window.gtag('consent','update',{analytics_storage:'denied'});
+      window.clarity?.('consentv2',{analytics_Storage:'denied',ad_Storage:'denied'});
+      for(const item of document.cookie.split(';')){
+        const name=item.split('=')[0].trim();
+        if(/^(_ga($|_)|_clck$|_clsk$)/.test(name))
+          for(const suffix of ['','; Domain='+domain])document.cookie=name+'=; Max-Age=0; Path=/'+suffix;
+      }
+      location.reload();
+    }
+  }
+  const yes=button('Allow analytics',()=>decide('yes'));
+  panel.append(button('Decline',()=>decide('no')),yes);
+  if(navigator.globalPrivacyControl){yes.disabled=true;yes.textContent='Off by browser preference'}
+  panel.hidden=choice==='no'||choice==='yes';
+  document.body.append(panel);
+  (document.querySelector('footer')||document.body).append(button('Analytics settings',()=>{panel.hidden=false;panel.querySelector('button').focus()}));
+  function start(){
+    if(running||navigator.globalPrivacyControl||!/^GTM-[A-Z0-9]+$/.test(gtm)||!/^G-[A-Z0-9]+$/.test(ga)||!/^[a-z0-9]+$/.test(clarityId))return;
+    running=true;
+    document.querySelectorAll('form,fieldset,[contenteditable]').forEach(e=>e.setAttribute('data-clarity-mask','true'));
+    const layer=window.dataLayer ||= [];
+    const tag=window.gtag=function(){layer.push(arguments)};
+    tag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    tag('set',{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_referrer:document.referrer?new URL(document.referrer).origin:''});
+    const script=src=>{const e=document.createElement('script');e.async=true;e.src=src;document.head.append(e)};
+    layer.push({'gtm.start':Date.now(),event:'gtm.js'});
+    script('https://www.googletagmanager.com/gtm.js?id='+gtm);
+    window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};
+    window.clarity('consentv2',{analytics_Storage:'granted',ad_Storage:'denied'});
+    if(!location.search&&!/@|%40/i.test(location.hash))script('https://www.clarity.ms/tag/'+clarityId);
+    window.scsMeasureLead=lead=>tag('event','generate_lead',{send_to:ga,lead_type:lead.lead_type});
+  }
+  if(choice==='yes')start();
 })();
