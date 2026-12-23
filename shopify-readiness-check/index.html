@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Shopify Store Readiness Check | Sterling Commerce Solutions</title>
+<meta name="description" content="Check your Shopify store before launch. Get an instant checklist and request a free review of your homepage, mobile layout, links and policies. No login or payment needed.">
+<link rel="canonical" href="https://sterlingcommercesolutions.com/shopify-readiness-check">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/assets/brand/header-logo.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 'DM Sans',Arial,sans-serif;color:#172c29;background:#f9f7f2}
+main a{color:inherit;text-underline-offset:4px}main .wrap{width:min(1120px,91%);margin:auto}
+.intro{background:#142d27;color:white;padding:clamp(32px,5vw,70px) 0}.intro .wrap,.columns{display:grid;grid-template-columns:1.22fr 1fr;gap:5%;align-items:start}
+.intro .wrap{align-items:center}.intro aside{border-left:1px solid #829b8e;padding-left:32px}
+main h1,main h2{font:500 clamp(38px,5vw,64px)/1.12 'Playfair Display',Georgia,serif;margin:12px 0 18px}
+main h2{font-size:clamp(28px,3vw,39px)}main p{margin:10px 0 18px}.intro p{color:#e3ebe5;font-size:18px}
+main small{color:#785127;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.intro small{color:#e6c799}
+.columns{padding:45px 0}main section{min-width:0;scroll-margin-top:100px}
+main fieldset{border:none;border-top:1px solid #d8d6ca;padding:15px 0 18px;margin:0;min-width:0}
+main legend{font-weight:600;padding:0 0 5px;float:left;width:100%}.choices{display:flex;gap:7px;flex-wrap:wrap;clear:both}
+.choices label{padding:8px 12px;border:1px solid #c7cbbf;border-radius:4px;background:white;cursor:pointer}
+.choices label:has(:checked){background:#e0efe3;border-color:#265d46}
+main input{accent-color:#235441;font:inherit}main button,.cta{font:600 16px 'DM Sans',Arial,sans-serif;cursor:pointer;padding:14px 19px;border:0;border-radius:3px;background:#16382e;color:white;display:inline-block;text-decoration:none}
+.intro .cta{background:#e6c799;color:#142d27}main button:disabled{opacity:.6;cursor:wait}
+main :focus-visible{outline:3px solid #af702e;outline-offset:3px}
+#review{background:white;border:1px solid #dedbd1;padding:clamp(18px,3vw,35px)}
+#review label{display:block;margin:14px 0;font-weight:600}#review input:not([type=checkbox]){display:block;padding:11px;width:100%;color:inherit;border:1px solid #91998f;border-radius:3px;margin-top:4px}
+#review .consent,.fine{font-weight:400;font-size:14px;color:#455950}
+.trap{position:absolute;left:-9999px}#report{padding:20px;background:#e8eee6;margin-top:20px}#report li{margin:12px 0}#report ol{padding-left:22px}
+#status{overflow-wrap:anywhere;font-weight:600}.next{border-top:1px solid #d8d6ca;padding:32px 0 55px}
+@media(max-width:790px){.intro .wrap,.columns{grid-template-columns:1fr;gap:26px}.intro aside{padding:0;border:0}.columns{padding:30px 0}.choices label{padding:8px}}
+@media print{header,footer,.intro,.next,#review,#quiz,main button,.columns>section>p{display:none!important}.columns{display:block}#report{padding:0}}
+</style></head>
+<body><header><a href="/">Sterling Commerce Solutions</a></header>
+<main><div class="intro"><div class="wrap"><div>
+<small>Before your first ad</small><h1>Free Shopify Store Readiness Check</h1>
+<p>Can a new shopper find a product, understand delivery and get to the cart? Check your store in six steps.</p>
+<a class="cta" href="#check">Start the self-check ↓</a></div>
+<aside><small>Want a second opinion?</small><p>Send us a public storefront link for a free review by email. No admin access, payment or sales call required.</p><a href="#review">Request my free review →</a></aside>
+</div></div>
+<div class="wrap columns">
+<section id="check"><small>Instant results · No email needed</small>
+<h2>Walk through your store</h2><p>Use your phone as a first-time visitor. Your answers stay in this browser. This checklist uses your answers and does not scan your website.</p>
+<form id="quiz"><div id="questions"></div><button type="submit">Show my next steps</button></form>
+<div id="report" tabindex="-1" hidden><h2 id="score"></h2><p id="summary"></p><ol></ol><button type="button" id="print">Print or save as PDF</button></div>
+</section>
+<section id="review"><small>Optional · Free public review</small><h2>Have us take a look</h2>
+<p>We’ll check your homepage on mobile, follow a main navigation link to a product and look for shipping, returns and contact details. We’ll email up to three findings and a suggested next step.</p>
+<p class="fine">One public Shopify store per request. If your store is password protected, use the self-check until it’s public. Never send login details or private preview links.</p>
+<form id="lead" action="/api/inquiry" method="post">
+<label>First name<input name="name" autocomplete="given-name" maxlength="120" required pattern=".*\S.*"></label>
+<label>Email for your review<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+<label>Public Shopify store URL<input name="url" inputmode="url" placeholder="yourstore.com" maxlength="350" autocomplete="url" required></label>
+<label class="trap" aria-hidden="true">Leave blank<input name="website_field" tabindex="-1" autocomplete="off"></label>
+<label class="consent"><input type="checkbox" name="consent" required> I’m authorized to request this review and agree to email about it. <a href="/privacy-policy">Privacy policy</a></label>
+<button type="submit">Request my free review</button></form><p id="status" role="status" tabindex="-1"></p>
+<p class="fine">No subscription. We won’t change settings, submit orders or check private accounts. The review cannot guarantee sales or platform approval.</p></section>
+</div>
+<section class="wrap next"><small>If you need more help</small><h2>Ready for a deeper look?</h2>
+<p>The $199 Shopify Store Health Check includes desktop and mobile testing of your homepage, a product page and the path to your cart, with screenshots and prioritized recommendations. Repairs are scoped separately.</p>
+<a href="/store-services">Compare Shopify services →</a></section>
+<noscript>Enable JavaScript to use the checklist or contact <a href="mailto:consultations@sterlingcommercesolutions.com">consultations@sterlingcommercesolutions.com</a> for a review.</noscript></main>
+<footer><a href="/">Sterling Commerce Solutions</a></footer>
+<script src="/assets/brand/site-shell.js"></script>
+<script>
+const checks=[
+['Does the mobile homepage explain what you sell without pop-ups covering it?','Open your homepage on a small phone. Move any banner or pop-up that hides your product or main action.'],
+['Does each category link open the collection it promises?','Follow each category tile. Replace broken links and any that take shoppers to the full catalog by mistake.'],
+['Can shoppers see the price, available options and what they’ll receive?','Compare one listing with the supplier details. Confirm materials, variants and price before advertising.'],
+['Can shoppers find shipping costs, delivery times, returns and a contact method?','Open the footer links on mobile. Make delivery estimates, return costs and contact details easy to find.'],
+['Can you add the correct variant, change quantity and remove it from the cart?','Test a product with options and check that the variant, quantity and subtotal update correctly.'],
+['Have you verified a test order, shipping rate and order confirmation?','Before launch, verify a test order in a controlled test setup. Check shipping, confirmation and fulfillment without placing a live order.']
+];
+const quiz=document.querySelector('#quiz'),report=document.querySelector('#report'),lead=document.querySelector('#lead'),statusText=document.querySelector('#status');
+checks.forEach(([question],i)=>{
+ const box=document.createElement('fieldset');
+ const legend=document.createElement('legend');legend.textContent=(i+1)+'. '+question;box.append(legend);
+ const choices=document.createElement('div');choices.className='choices';
+ for(const answer of ['Yes','No','Unsure']){
+ const label=document.createElement('label'),input=document.createElement('input');
+ input.type='radio';input.required=true;input.name='q'+i;input.value=answer;label.append(input,' '+answer);choices.append(label)}
+ box.append(choices);document.querySelector('#questions').append(box);
+});
+quiz.onchange=()=>report.hidden=true;
+quiz.onsubmit=e=>{
+ e.preventDefault();const data=new FormData(quiz),list=report.querySelector('ol');list.replaceChildren();
+ for(const i of [5,4,1,3,2,0])if(data.get('q'+i)!=='Yes'){const item=document.createElement('li');item.textContent=checks[i][1];list.append(item)}
+ document.querySelector('#score').textContent=(6-list.children.length)+' of 6 checks confirmed';
+ document.querySelector('#summary').textContent=list.children.length?'Based on your answers, start with the first item below.':'You confirmed all six steps. Have someone unfamiliar with your store repeat the journey before you advertise.';
+ report.hidden=false;report.focus();
+};
+document.querySelector('#print').onclick=()=>window.print();
+lead.onsubmit=async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(lead));const btn=lead.querySelector('button');
+ if(btn.disabled)return;
+ btn.disabled=true;statusText.textContent='Sending your request…';
+ try{
+ const r=await fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,consent:lead.elements.consent.checked,stage:'Public storefront review',service:'Free Shopify Store Readiness Check'}),signal:AbortSignal.timeout(18000)});
+ const result=await r.json();
+ if(!r.ok||result.ok!==true){statusText.textContent=r.status===400?result.error:'We couldn’t confirm delivery. Please email consultations@sterlingcommercesolutions.com with your public store address.';return}
+ lead.reset();lead.hidden=true;statusText.textContent='Request received. We’ll email your review to the address you provided. No payment is due.';
+ }catch{statusText.textContent='We couldn’t confirm delivery. Please email consultations@sterlingcommercesolutions.com with your public store address.'}
+ finally{btn.disabled=false;statusText.focus()}
+};
+</script></body></html>
