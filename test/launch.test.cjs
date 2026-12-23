@@ -149,3 +149,19 @@ test('manual invoices verify the paid record and create one task across signed r
  assert.deepEqual(results.map(x=>x.status).sort(),['duplicate','duplicate','paid']);
  assert.equal(count('orders'),1);assert.equal(count('onboarding'),1);
 });
+const sf=require('../lib/storefront.cjs');
+for(const items of [['site'],['site','transfer']])test('Storefront replay '+items.join('+'),async()=>{
+ const db=memory(),store=records(db);db.values.set(gate,{acceptNewCheckout:true});
+ const offer=sf.offer(items),p=sf.params(items,id,'https://example.invalid');
+ assert.equal(offer.amount,items.length===1?49900:54800);
+ await store.reserve(id,{offer});
+ await assert.rejects(store.reserve(id,{offer:sf.offer(items.length===1?['site','transfer']:['site'])}));
+ const s={...session,customer:'cus_'+fake(),metadata:p.metadata,amount_total:offer.amount,amount_subtotal:offer.amount,payment_intent:{...session.payment_intent,amount_received:offer.amount},line_items:{has_more:false,data:p.line_items.map(({price_data:d})=>({quantity:1,amount_total:d.unit_amount,amount_subtotal:d.unit_amount,description:d.product_data.name,currency:'usd',price:{...price,unit_amount:d.unit_amount}}))}};
+ const deps=()=>({c,store,stripe:{webhooks:sdk.webhooks,checkout:{sessions:{retrieve:async()=>s}}}});
+ const e={...event,data:{object:s}};
+ assert.throws(()=>sf.verify({...s,amount_total:299500},{...offer,id},true));
+ const results=await Promise.all([e,e,{...e,id:'evt_'+fake()}].map(x=>handle(request(x),deps).then(r=>r.json())));
+ assert.deepEqual(results.map(r=>r.status).sort(),['duplicate','duplicate','paid']);
+ for(const kind of ['orders','onboarding'])assert.equal([...db.values.keys()].filter(k=>k.includes('/'+kind+'/')).length,1);
+});
+test('reject other carts',()=>{for(const items of [['transfer'],['tier1'],['site','site'],['full'],[]])assert.throws(()=>sf.offer(items))});

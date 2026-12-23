@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"><head><title>Commerce Launch | Sterling Commerce Solutions</title>
+<html lang="en"><head><title>Storefront payment | Sterling Commerce Solutions</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <style>body{background:#10231f;color:#f9f7f2;font:18px/1.65 system-ui;margin:16vh auto;padding:24px;max-width:34em}small,a{color:#e7be84}small{letter-spacing:.11em}h1{font:3rem Georgia}</style></head>
-<body><small>STERLING COMMERCE SOLUTIONS</small><h1>Commerce Launch</h1>
+<body><small>STERLING COMMERCE SOLUTIONS</small><h1>Storefront payment</h1>
 <p role="status" id="message">Checking payment status…</p><a href="/contact/">Contact our team</a>
 <script>
 const id=new URLSearchParams(location.search).get('session_id');
@@ -14,8 +14,8 @@ async function check(){
     try{
       const r=await fetch('/api/commerce-confirmation?session_id='+encodeURIComponent(id),{cache:'no-store'});
       if(r.ok&&(await r.json()).paid===true){
-        msg.textContent='Payment confirmed. We received $2,995 USD. Our team will contact you to arrange onboarding.';
-        sessionStorage.removeItem('scs.live.launch.attempt');return;
+        msg.textContent='Payment confirmed. Our team will contact you to arrange onboarding.';
+        sessionStorage.removeItem('scs.live.launch.attempt');for(const k of [1,2])sessionStorage.removeItem('scs-payment-'+k);return;
       }
       if(r.status===400)break;
     }catch{}
