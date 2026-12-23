@@ -1,5 +1,10 @@
 // Vercel Node.js Function — customer inquiries. No credentials in source control.
 const ALLOWED_SERVICES = new Set([
+  'Shopify Store Health Check',
+  'AI-Built Store Repair',
+  'Complete Store Launch Readiness',
+  'Supplier and Profitability Audit',
+  'Merchant Center Diagnostic',
   'Merchant Center Compliance Review',
   'Advanced Merchant Center Remediation',
   'Shopify Storefront Development',
