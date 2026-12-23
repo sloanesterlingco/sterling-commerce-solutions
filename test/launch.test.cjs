@@ -167,6 +167,31 @@ for(const items of [['site'],['site','transfer']])test('Storefront replay '+item
 test('reject other carts',()=>{for(const items of [['transfer'],['tier1'],['site','site'],['full'],[]])assert.throws(()=>sf.offer(items))});
 
 const launchFixtures={
+"Shopify setup":[["prod_VrgUhotDdy0nTe", 14900]],
+"Logo and branding":[["prod_VrgU0tQNICYFf9", 9900]],
+"Five product listings":[["prod_VrgUy7dRZjJ86C", 4900]],
+"Fulfillment provider integration":[["prod_VrgULr5c4qW99F", 9900]],
+"Ten product listings":[["prod_VrgVzMfqYBxWOw", 8900]],
+"25 product listings":[["prod_VrgV8HGnOlOcuZ", 19900]],
+"Supplier research and integration":[["prod_VrgVweA93gF59B", 14900]],
+"Product profitability review":[["prod_VrgVvXUSrQqEUE", 9900]],
+"Connect my existing domain":[["prod_VrgWjZi7vDRDhW", 2900]],
+"Help me find and connect a domain":[["prod_VrgWOv03JNx9xU", 4900]],
+"Business email setup":[["prod_VrgW6yxQDWrL8X", 4900]],
+"Google Search campaign setup":[["prod_VrgWRxecGzq2E5", 19900]],
+"Google Analytics 4":[["prod_VrgWWrnWLGcAim", 7900]],
+"Google Tag Manager":[["prod_VrgXUOtgDRwCDi", 7900]],
+"Conversion tracking":[["prod_VrgXc3ziKAjK7Y", 14900]],
+"Microsoft Clarity setup":[["prod_VrgXFB3HeBKgc2", 4900]],
+"Conversion rate analysis":[["prod_VrgXFa4ISFbfNU", 19900]],
+"AfterSell integration":[["prod_VrgXZ0q5Mu6GeM", 9900]],
+"Email marketing integration":[["prod_VrgY6xReXpnTMh", 9900]],
+"Abandoned checkout automation":[["prod_VrgYlwk42i2Rap", 7900]],
+"AI shopping assistant setup":[["prod_VrgYofOo43BTEP", 29900]],
+"Eloveya \u2014 business acquisition":[["prod_VrgZEHuMyaY23A", 199500]],
+"Crown Paw & Feather \u2014 business acquisition":[["prod_VrgZGJqe8FLDFP", 199500]],
+"Sterling Hat Co. \u2014 business acquisition":[["prod_Vrga0q13WYhX8M", 2490000]],
+
   "One standard Shopify change": [
     [
       "prod_Vrg7ekKpXHc0Bg",
@@ -233,6 +258,24 @@ for(const [label,parts] of Object.entries(launchFixtures))test('validated invoic
  assert.equal((await handle(request(e),deps)).status,503);
  assert.equal(count('orders'),0);
  invoice.lines.data[0].amount--;
+ const results=await Promise.all([e,e,{...e,id:'evt_'+fake()}].map(x=>handle(request(x),deps).then(r=>r.json())));
+ assert.deepEqual(results.map(x=>x.status).sort(),['duplicate','duplicate','paid']);
+ assert.equal(count('orders'),1);assert.equal(count('onboarding'),1);
+});
+
+test('A multi-service paid invoice requires the complete item list and only settles once',async()=>{
+ const {deps,count}=await fixture(),d=deps();
+ const items=[["prod_VrgUhotDdy0nTe", 14900], ["prod_VrgU0tQNICYFf9", 9900], ["prod_VrgUy7dRZjJ86C", 4900], ["prod_VrgULr5c4qW99F", 9900], ["prod_VrgVzMfqYBxWOw", 8900], ["prod_VrgV8HGnOlOcuZ", 19900], ["prod_VrgVweA93gF59B", 14900], ["prod_VrgVvXUSrQqEUE", 9900], ["prod_VrgWjZi7vDRDhW", 2900], ["prod_VrgWOv03JNx9xU", 4900], ["prod_VrgW6yxQDWrL8X", 4900], ["prod_VrgWRxecGzq2E5", 19900]];
+ const total=items.reduce((a,[key,n])=>a+n,0);
+ const lines=items.map(([product,amount])=>({pricing:{price_details:{product}},amount,currency:'usd',quantity:1}));
+ const invoice={id:'in_'+fake(),object:'invoice',livemode:true,status:'paid',billing_reason:'manual',
+ collection_method:'send_invoice',customer:'cus_'+fake(),amount_remaining:0,amount_paid:total,
+ total,subtotal:total,currency:'usd',lines:{has_more:true,data:lines.slice(0,10)}};
+ const e={...event,type:'invoice.payment_succeeded',data:{object:invoice}};
+ d.stripe.invoices={retrieve:async()=>invoice,listLineItems:async()=>({has_more:true,data:lines.slice(0,10)})};
+ assert.equal((await handle(request(e),deps)).status,503);
+ assert.equal(count('orders'),0);
+ d.stripe.invoices.listLineItems=async id=>{assert.equal(id,invoice.id);return {has_more:false,data:lines}};
  const results=await Promise.all([e,e,{...e,id:'evt_'+fake()}].map(x=>handle(request(x),deps).then(r=>r.json())));
  assert.deepEqual(results.map(x=>x.status).sort(),['duplicate','duplicate','paid']);
  assert.equal(count('orders'),1);assert.equal(count('onboarding'),1);
