@@ -214,6 +214,7 @@ inquiryForm.addEventListener('submit',async event=>{
   });
   const result=await response.json();
   if(response.ok&&result.ok){
+   window.scsRecordLead?.(result);
    showInquiryResult(content,true,'Your consultation request has been sent. We will review the details and respond using the email you provided.');
    inquiryForm.reset();document.getElementById('intake-copy-status').textContent='';
   }else{
