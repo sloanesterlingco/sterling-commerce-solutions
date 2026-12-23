@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node scripts/locked-check.cjs",
+  "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [

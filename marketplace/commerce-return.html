@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><title>Commerce Launch | Sterling Commerce Solutions</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<style>body{background:#10231f;color:#f9f7f2;font:18px/1.65 system-ui;margin:16vh auto;padding:24px;max-width:34em}small,a{color:#e7be84}small{letter-spacing:.11em}h1{font:3rem Georgia}</style></head>
+<body><small>STERLING COMMERCE SOLUTIONS</small><h1>Commerce Launch</h1>
+<p role="status" id="message">Checking payment status…</p><a href="/contact/">Contact our team</a>
+<script>
+const id=new URLSearchParams(location.search).get('session_id');
+const msg=document.querySelector('#message');
+history.replaceState(null,'',location.pathname);
+async function check(){
+  for(let n=0;id&&n<10;n++){
+    try{
+      const r=await fetch('/api/commerce-confirmation?session_id='+encodeURIComponent(id),{cache:'no-store'});
+      if(r.ok&&(await r.json()).paid===true){
+        msg.textContent='Payment confirmed. We received $2,995 USD. Our team will contact you to arrange onboarding.';
+        sessionStorage.removeItem('scs.live.launch.attempt');return;
+      }
+      if(r.status===400)break;
+    }catch{}
+    await new Promise(resolve=>setTimeout(resolve,3000));
+  }
+  msg.textContent='We could not confirm your payment yet. Please contact us before paying again.';
+}
+check();
+</script></body></html>
