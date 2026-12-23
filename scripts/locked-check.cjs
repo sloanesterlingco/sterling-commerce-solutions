@@ -1,6 +1,6 @@
 'use strict';
 const {clients}=require('../lib/commerce-store.cjs');
-const {verifyPrice,canSell}=require('../lib/commerce-live.cjs');
+const {verifyPrice,canSell,ORIGIN}=require('../lib/commerce-live.cjs');
 const {validEndpoint}=require('./verify-live.cjs');
 async function check(){
  const e=process.env;
@@ -11,6 +11,32 @@ async function check(){
   try{console.log('SCS verification',name,await fn());}
   catch(err){console.log('SCS verification',name,'incomplete',Number(err.statusCode)||Number(err.code)||0);}
  }
+ // Check the currently deployed production build, never the incoming preview.
+ // No purchase data, customer details, session IDs or actual Stripe events.
+ const post=async(path,body,signature)=>{
+   const headers={'content-type':'application/json',origin:ORIGIN};
+   if(signature)headers['stripe-signature']=signature;
+   const response=await fetch(ORIGIN+path,{method:'POST',headers,body,redirect:'manual',signal:AbortSignal.timeout(10000)});
+   return {status:response.status,data:await response.json().catch(()=>null)};
+ };
+ await report('existing checkout POST',async()=>{
+   const {status,data}=await post('/api/commerce-launch','{}');
+   return status===503&&data?.enabled===false?'locked':'unexpected '+status;
+ });
+ const probe=JSON.stringify({id:'evt_SCSReadOnlyProbe',type:'scs.verification',livemode:true,data:{object:{}}});
+ const signature=stripe.webhooks.generateTestHeaderString({payload:probe,secret:c.secret});
+ await report('existing webhook unsigned',async()=>{
+   const {status,data}=await post('/api/commerce-webhook',probe);
+   return status===400&&data?.error==='Signature required'?'rejected':'unexpected '+status;
+ });
+ await report('existing webhook altered',async()=>{
+   const {status,data}=await post('/api/commerce-webhook',probe+' ',signature);
+   return status===400&&data?.error==='Invalid notification'?'rejected':'unexpected '+status;
+ });
+ await report('existing webhook signed',async()=>{
+   const {status,data}=await post('/api/commerce-webhook',probe,signature);
+   return status===200&&data?.ignored===true?'accepted and ignored':'unexpected '+status;
+ });
  await report('merchant',async()=>{
    const a=await stripe.accounts.retrieve();
    if(a.id!==c.account)return 'mismatch';
