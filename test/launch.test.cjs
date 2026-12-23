@@ -165,3 +165,75 @@ for(const items of [['site'],['site','transfer']])test('Storefront replay '+item
  for(const kind of ['orders','onboarding'])assert.equal([...db.values.keys()].filter(k=>k.includes('/'+kind+'/')).length,1);
 });
 test('reject other carts',()=>{for(const items of [['transfer'],['tier1'],['site','site'],['full'],[]])assert.throws(()=>sf.offer(items))});
+
+const launchFixtures={
+  "One standard Shopify change": [
+    [
+      "prod_Vrg7ekKpXHc0Bg",
+      7500
+    ]
+  ],
+  "Full launch 4 of 4 — Tracking and launch": [
+    [
+      "prod_Vrg7I37UhdN0B1",
+      150000
+    ]
+  ],
+  "Full launch 3 of 4 — Products and fulfillment": [
+    [
+      "prod_Vrg76wtLdPNsIW",
+      150000
+    ]
+  ],
+  "Full launch 2 of 4 — Storefront and branding": [
+    [
+      "prod_Vrg7yCiN4HXJrI",
+      150000
+    ]
+  ],
+  "Full launch 1 of 4 — Business planning": [
+    [
+      "prod_Vrg7vh6CtaYxMY",
+      49500
+    ]
+  ],
+  "New Shopify store creation and ownership transfer": [
+    [
+      "prod_Vrg7SwZLWfHuDi",
+      4900
+    ]
+  ],
+  "Shopify storefront design": [
+    [
+      "prod_Vrg6GBJvf9qgNW",
+      49900
+    ]
+  ],
+  "storefront and transfer": [
+    [
+      "prod_Vrg7SwZLWfHuDi",
+      4900
+    ],
+    [
+      "prod_Vrg6GBJvf9qgNW",
+      49900
+    ]
+  ]
+};
+
+for(const [label,parts] of Object.entries(launchFixtures))test('validated invoice replay — '+label,async()=>{
+ const {deps,count}=await fixture(),d=deps();
+ const total=parts.reduce((n,item)=>n+item[1],0);
+ const invoice={id:'in_'+fake(),object:'invoice',livemode:true,status:'paid',billing_reason:'manual',
+ collection_method:'send_invoice',customer:'cus_'+fake(),amount_remaining:0,amount_paid:total,
+ total,subtotal:total,currency:'usd',lines:{has_more:false,data:parts.map(([product,amount])=>({pricing:{price_details:{product}},amount,currency:'usd',quantity:1}))}};
+ const e={...event,type:'invoice.payment_succeeded',data:{object:invoice}};
+ d.stripe.invoices={retrieve:async()=>invoice};
+ invoice.lines.data[0].amount++;
+ assert.equal((await handle(request(e),deps)).status,503);
+ assert.equal(count('orders'),0);
+ invoice.lines.data[0].amount--;
+ const results=await Promise.all([e,e,{...e,id:'evt_'+fake()}].map(x=>handle(request(x),deps).then(r=>r.json())));
+ assert.deepEqual(results.map(x=>x.status).sort(),['duplicate','duplicate','paid']);
+ assert.equal(count('orders'),1);assert.equal(count('onboarding'),1);
+});
