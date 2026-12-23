@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>My store reviews | Sterling Commerce Solutions</title>
+<link rel="stylesheet" href="/account/portal.css"><script defer src="/account/portal.js"></script></head>
+<body>
+<header><a href="/"><img src="/assets/brand/sterling-commerce-solutions-logo.webp" alt="Sterling Commerce Solutions"></a><button id="logout" class="plain" hidden>Sign out</button></header>
+<main>
+<div id="intro"><small>STERLING COMMERCE SOLUTIONS</small>
+<h1>My store reviews</h1>
+<p>Request a free review of your Shopify store, Google Merchant Center account or both. Get recommendations by email and decide which fixes to tackle yourself.</p></div>
+<p role="status" id="status" tabindex="-1">Opening your account…</p>
+<noscript>Enable JavaScript to use your account.</noscript>
+<section id="guest" hidden>
+<form id="start">
+<h2>Sign in or create an account</h2>
+<label>Email address<input type="email" id="email" autocomplete="email" maxlength="254" required></label>
+<p>We’ll send an eight-digit code. Your first sign-in creates your account.</p>
+<p><a target="_blank" rel="noopener" href="/terms">Terms</a> · <a target="_blank" rel="noopener" href="/privacy-policy">Privacy Policy</a></p>
+<label><input id="agree" type="checkbox" required><span data-copy="join"></span></label>
+<button>Send my code</button>
+</form>
+<form id="verify" hidden><h2>Check your inbox</h2><p>Enter the code here within 10 minutes. Never share it with anyone.</p>
+<label>Sign-in code<input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required></label>
+<button>Sign in</button> <button class="plain" id="back" type="button">Start over</button></form>
+</section>
+<div hidden id="member">
+<section><small>SIGNED IN AS</small><p id="contact"></p>
+<form id="preferences"><h2>Contact preferences</h2>
+<label>Mobile phone (optional)<input id="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="Include country code outside the US"></label>
+<p>Choose either, both or neither. Your free assessment and service emails are independent of these choices. Change them here anytime.</p>
+<label><input type="checkbox" id="emailOffers"><span data-copy="emailOffers"></span></label>
+<label><input type="checkbox" id="smsOffers"><span data-copy="smsOffers"></span></label>
+<button>Save contact preferences</button></form></section>
+<section><h2>My requests</h2><div id="history"></div>
+<p>For a new request, wait for our email with access instructions. Approve only the permissions needed inside each platform. Never send passwords, access tokens or security codes.</p></section>
+<section><form id="request">
+<small>FREE ASSESSMENT</small><h2>Request a store review</h2>
+<div class="pair"><label>Your name<input id="name" autocomplete="name" maxlength="100" required></label><label>Business name<input id="business" autocomplete="organization" maxlength="120" required></label></div>
+<label>Public store domain<input id="store" placeholder="example.com" maxlength="253" required></label>
+<fieldset><legend>Which accounts should we review?</legend>
+<label><input type="checkbox" id="shopify">Shopify</label>
+<label hidden id="shop"><span>Original Shopify domain</span><input id="shopDomain" placeholder="your-store.myshopify.com" maxlength="253"></label>
+<label><input type="checkbox" id="google">Google Merchant Center</label>
+<label hidden id="gmc">Merchant Center account ID<input id="merchant" inputmode="numeric" maxlength="20"></label>
+</fieldset>
+<label>What should we focus on?<select id="focus">
+<option value="general">Overall store readiness</option><option value="launch">Preparing to launch</option><option value="products">Product listings and feeds</option><option value="policies">Shipping, returns and policies</option><option value="suspension">Suspension or misrepresentation notice</option><option value="conversion">Shopping experience and conversion</option></select></label>
+<h3>Assessment terms</h3>
+<p>We review the storefront, product data, policies and relevant settings. We may use automated checks and AI with human review. Exclude orders, customer lists, billing and payment data. If read-only access is unavailable, ask us about alternatives.</p>
+<p>Submitting this form records your permission. You still control access in each platform. Withdraw here and remove access in the platform at any time. Remove access after the review. Any paid fixes require a separate agreement.</p>
+<p><a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></p>
+<label><input type="checkbox" id="join" required><span data-copy="join"></span></label>
+<label><input type="checkbox" id="authority" required><span data-copy="authority"></span></label>
+<label><input type="checkbox" id="scope" required><span data-copy="scope"></span></label>
+<label><input type="checkbox" id="limits" required><span data-copy="limits"></span></label>
+<p>This also saves the contact preferences shown above.</p>
+<button>Request my free review</button>
+</form></section></div>
+<footer><strong>Prefer a public check without an account?</strong><p><a href="/shopify-readiness-check">Shopify readiness</a> · <a href="/merchant-center-assessment">Merchant Center assessment</a></p>
+<a href="/contact">Contact us</a> · <a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a></footer>
+</main></body></html>
