@@ -30,7 +30,7 @@ main :focus-visible{outline:3px solid #af702e;outline-offset:3px}
 #status{overflow-wrap:anywhere;font-weight:600}.next{border-top:1px solid #d8d6ca;padding:32px 0 55px}
 @media(max-width:790px){.intro .wrap,.columns{grid-template-columns:1fr;gap:26px}.intro aside{padding:0;border:0}.columns{padding:30px 0}.choices label{padding:8px}}
 @media print{header,footer,.intro,.next,#review,#quiz,main button,.columns>section>p{display:none!important}.columns{display:block}#report{padding:0}}
-</style></head>
+.lessons{background:#142d27;color:#fff;padding:34px 0}.lessons small{color:#e6c799}.lessons .videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}.videos a{display:block;border:1px solid #789287;border-radius:4px;padding:20px;font-size:19px;text-decoration:none}.videos a:hover{background:#204537}.videos span{display:block;color:#e6c799;font:600 14px 'DM Sans',Arial;margin-bottom:8px}@media print{.lessons{display:none!important}}</style></head>
 <body><header><a href="/">Sterling Commerce Solutions</a></header>
 <main><div class="intro"><div class="wrap"><div>
 <small>Before your first ad</small><h1>Free Shopify Store Readiness Check</h1>
@@ -56,6 +56,7 @@ main :focus-visible{outline:3px solid #af702e;outline-offset:3px}
 <button type="submit">Request my free review</button></form><p id="status" role="status" tabindex="-1"></p>
 <p class="fine">No subscription. We won’t change settings, submit orders or check private accounts. The review cannot guarantee sales or platform approval.</p></section>
 </div>
+<section class="lessons"><div class="wrap"><small>Sloane Sterling Co. · YouTube</small><h2>See what to check</h2><div class="videos"><a href="https://www.youtube.com/watch?v=rTgNffWx-bA" rel="noopener noreferrer" target="_blank"><span>▶ Watch on YouTube ↗</span>AI Can Build Your Dropshipping Store. Can It Ship the Order?</a><a href="https://www.youtube.com/watch?v=4pIE1yXDip8" rel="noopener noreferrer" target="_blank"><span>▶ Watch on YouTube ↗</span>Before You Sell on Shopify: 4 Fulfillment Checks</a></div><a href="/merchant-center-assessment">Try the free Google Merchant Center Assessment →</a></div></section>
 <section class="wrap next"><small>If you need more help</small><h2>Ready for a deeper look?</h2>
 <p>The $199 Shopify Store Health Check includes desktop and mobile testing of your homepage, a product page and the path to your cart, with screenshots and prioritized recommendations. Repairs are scoped separately.</p>
 <a href="/store-services">Compare Shopify services →</a></section>
@@ -98,6 +99,7 @@ lead.onsubmit=async e=>{
  const r=await fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,consent:lead.elements.consent.checked,stage:'Public storefront review',service:'Free Shopify Store Readiness Check'}),signal:AbortSignal.timeout(18000)});
  const result=await r.json();
  if(!r.ok||result.ok!==true){statusText.textContent=r.status===400?result.error:'We couldn’t confirm delivery. Please email consultations@sterlingcommercesolutions.com with your public store address.';return}
+ window.scsRecordLead?.(result);
  lead.reset();lead.hidden=true;statusText.textContent='Request received. We’ll email your review to the address you provided. No payment is due.';
  }catch{statusText.textContent='We couldn’t confirm delivery. Please email consultations@sterlingcommercesolutions.com with your public store address.'}
  finally{btn.disabled=false;statusText.focus()}
