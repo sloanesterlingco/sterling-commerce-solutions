@@ -2,9 +2,9 @@
 const {ORIGIN,verifyPrice,canSell}=require('../lib/commerce-live.cjs');
 const {clients}=require('../lib/commerce-store.cjs');
 function validEndpoint(endpoint,id){
-  const events=['checkout.session.completed','checkout.session.async_payment_succeeded'];
+  const events=['checkout.session.completed','checkout.session.async_payment_succeeded','invoice.payment_succeeded'];
   return endpoint.id===id && endpoint.livemode===true && endpoint.status==='enabled' &&
-    endpoint.url===ORIGIN+'/api/commerce-webhook' && endpoint.enabled_events?.length===2 &&
+    endpoint.url===ORIGIN+'/api/commerce-webhook' && endpoint.enabled_events?.length===3 &&
     events.every(event=>endpoint.enabled_events.includes(event));
 }
 async function check(){

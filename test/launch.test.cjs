@@ -125,8 +125,27 @@ test('read-only check rejects sandbox, unexpected destinations and extra events'
   const {validEndpoint}=require('../scripts/verify-live.cjs');
   const id='we_123456789', endpoint={id,livemode:true,status:'enabled',
     url:'https://sterlingcommercesolutions.com/api/commerce-webhook',
-    enabled_events:['checkout.session.completed','checkout.session.async_payment_succeeded']};
+    enabled_events:['checkout.session.completed','checkout.session.async_payment_succeeded','invoice.payment_succeeded']};
   for(const patch of [{status:'disabled'},{livemode:false},{url:endpoint.url+'/'},{enabled_events:['*']},{id:'we_other'}])
     assert.equal(validEndpoint({...endpoint,...patch},id),false);
   assert.equal(validEndpoint(endpoint,id),true);
+});
+test('manual invoices verify the paid record and create one task across signed retries',async()=>{
+ const {deps,count}=await fixture(),d=deps();
+ const invoice={id:'in_'+fake(),object:'invoice',livemode:true,status:'paid',billing_reason:'manual',
+ collection_method:'send_invoice',customer:'cus_'+fake(),amount_remaining:0,amount_paid:338600,
+ total:338600,subtotal:338600,currency:'usd',lines:{has_more:false,data:[
+ ['prod_VrQCsHaKoJCQfO',99500],['prod_VrQCt8A24JZRqX',39900],['prod_VrQCsSEEWa62Oq',99500],
+ ['prod_VrQCZgGPUMcZwk',49900],['prod_VrQBOeTypPOehS',19900],['prod_VrQBA1DNk12VaL',29900]
+ ].map(([product,amount])=>({pricing:{price_details:{product}},amount,currency:'usd',quantity:1}))}};
+ const e={...event,type:'invoice.payment_succeeded',data:{object:invoice}};
+ for(const patch of [{status:'open'},{amount_paid:0},{currency:'cad'},{livemode:false},{lines:{has_more:false,data:[{}]}}]){
+  d.stripe.invoices={retrieve:async()=>({...invoice,...patch})};
+  assert.equal((await handle(request(e),deps)).status,503);
+ }
+ assert.equal(count('orders'),0);
+ d.stripe.invoices={retrieve:async()=>invoice};
+ const results=await Promise.all([e,e,{...e,id:'evt_'+fake()}].map(x=>handle(request(x),deps).then(r=>r.json())));
+ assert.deepEqual(results.map(x=>x.status).sort(),['duplicate','duplicate','paid']);
+ assert.equal(count('orders'),1);assert.equal(count('onboarding'),1);
 });
