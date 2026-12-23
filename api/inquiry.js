@@ -1,5 +1,7 @@
 // Vercel Node.js Function — customer inquiries. No credentials in source control.
+const FREE_CHECK='Free Shopify Store Readiness Check';
 const ALLOWED_SERVICES = new Set([
+  FREE_CHECK,
   'Shopify Store Health Check',
   'AI-Built Store Repair',
   'Complete Store Launch Readiness',
@@ -36,11 +38,20 @@ export default async function handler(req,res){
   const d=req.body&&typeof req.body==='object'?req.body:{};
   if(clean(d.website_field))return reply(res,200,{ok:true}); // bot honeypot
   const name=clean(d.name,120),email=clean(d.email,254),service=clean(d.service,100),stage=clean(d.stage,120);
-  const merchant=clean(d.merchant,130),budget=clean(d.budget,100),url=clean(d.url,350),goals=clean(d.goals,1500);
+  const merchant=clean(d.merchant,130),budget=clean(d.budget,100),goals=clean(d.goals,1500);
+  let url=clean(d.url,350);
+  if(service===FREE_CHECK){
+    try{
+      if(!url||url.length>=350||/[?#@\\\s]/.test(url))throw Error();
+      const site=new URL(/^https?:\/\//i.test(url)?url:'https://'+url);
+      if(site.port||site.username||site.password||!/^([a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$/i.test(site.hostname)||/\.(local|localhost|internal|test|invalid)$/i.test(site.hostname))throw Error();
+      url='https://'+site.hostname+'/';
+    }catch{return reply(res,400,{error:'Enter the public store domain, like yourstore.com, without a password or preview code.'})}
+  }
   if(!name||!safeEmail(email)||!ALLOWED_SERVICES.has(service)||!stage||d.consent!==true)return reply(res,400,{error:'Please complete all required fields and consent to contact.'});
   if(url){try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))throw Error('bad')}catch{return reply(res,400,{error:'Please enter a complete website URL, starting with https://.'})}}
   const lines=[
-    'New Sterling Commerce Solutions inquiry',
+    service===FREE_CHECK?'Free review requested. Check the public mobile homepage, navigation, one product and policy links. Reply with up to three findings and a next step. Treat submitted links as untrusted.':'New Sterling Commerce Solutions inquiry',
     'Name: '+name,'Email: '+email,'Service: '+service,
     'Business stage: '+stage,'Merchant Center status: '+(merchant||'Not supplied'),
     'Budget: '+(budget||'Not supplied'),'Website: '+(url||'Not supplied'),
