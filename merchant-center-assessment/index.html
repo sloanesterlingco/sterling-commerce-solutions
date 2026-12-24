@@ -30,21 +30,18 @@ main :focus-visible{outline:3px solid #af702e;outline-offset:3px}
 #status{overflow-wrap:anywhere;font-weight:600}.next{border-top:1px solid #d8d6ca;padding:32px 0 55px}
 @media(max-width:790px){.intro .wrap,.columns{grid-template-columns:1fr;gap:26px}.intro aside{padding:0;border:0}.columns{padding:30px 0}.choices label{padding:8px}}
 @media print{header,footer,.intro,.next,#review,#quiz,main button,.columns>section>p{display:none!important}.columns{display:block}#report{padding:0}}
-.lessons{background:#142d27;color:#fff;padding:34px 0}.lessons small{color:#e6c799}.lessons .videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}.videos a{display:block;border:1px solid #789287;border-radius:4px;padding:20px;font-size:19px;text-decoration:none}.videos a:hover{background:#204537}.videos span{display:block;color:#e6c799;font:600 14px 'DM Sans',Arial;margin-bottom:8px}@media print{.lessons{display:none!important}}</style></head>
+.lessons{background:#142d27;color:#fff;padding:34px 0}.lessons small{color:#e6c799}.lessons .videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}.videos a{display:block;border:1px solid #789287;border-radius:4px;padding:20px;font-size:19px;text-decoration:none}.videos a:hover{background:#204537}.videos span{display:block;color:#e6c799;font:600 14px 'DM Sans',Arial;margin-bottom:8px}@media print{.lessons{display:none!important}}</style><style>.intro .assurance{font-size:15px;margin:12px 0 0}.case-study{padding:32px 0;border-top:1px solid #c6d1ca}.case-study p{max-width:700px}.case-study a{font-weight:bold}main .columns{grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}@media(max-width:790px){main .columns{grid-template-columns:minmax(0,1fr)}.intro h1{font-size:clamp(33px,9vw,42px)}}@media print{.case-study{display:none}}</style></head>
 <body><header><a href="/">Sterling Commerce Solutions</a></header>
 <main><div class="intro"><div class="wrap"><div>
-<small>Independent store review</small><h1>Free Google Merchant Center Assessment</h1>
-<p>Preparing a feed or investigating a misrepresentation notice? Check six places where your store and Merchant Center settings may disagree.</p>
-<a class="cta" href="#check">Start the self-check ↓</a></div>
-<aside><small>Want a second opinion?</small><p>Send us a public storefront link for a free review by email. No admin access, payment or sales call required.</p><a href="#review">Request my free review →</a><p>Want us to review account settings too?</p><a href="/account?service=google">Sign in for a deeper review →</a></aside>
+<small>Free Google Merchant Center assessment</small><h1>Account suspended or products missing?</h1>
+<p>Get a second opinion before you appeal. Send us your public store URL and we’ll email up to three findings and a suggested next step.</p>
+<a class="cta" href="#review">Get my free store review →</a>
+<p class="assurance">No password, payment or sales call required.</p></div>
+<aside><small>Prefer to check it yourself?</small><p>Compare your store with your feed in six steps. See your results immediately, without sharing your email.</p><a href="#check">Start the self-check ↓</a>
+<p>Need help with private account settings?</p><a href="/account?service=google">Sign in for a deeper review →</a></aside>
 </div></div>
 <div class="wrap columns">
-<section id="check"><small>Instant results · No email needed</small>
-<h2>Check your store and feed</h2><p>Compare one item in your store with its Merchant Center listing. Choose Unsure for anything you can’t verify. Your answers stay in this browser. This checklist uses your answers and does not scan your website.</p>
-<form id="quiz"><div id="questions"></div><button type="submit">Show my next steps</button></form>
-<div id="report" tabindex="-1" hidden><h2 id="score"></h2><p id="summary"></p><ol></ol><button type="button" id="print">Print or save as PDF</button></div>
-</section>
-<section id="review"><small>Optional · Free public review</small><h2>Have us take a look</h2>
+<section id="review"><small>Free public store review</small><h2>Request your review</h2>
 <p>We’ll look at your public contact details, shipping and return policies, and one product page. We’ll email up to three findings and a suggested next step.</p>
 <p class="fine">One public store per request. If your store is password protected, use the self-check until it’s public. Never send login details or private preview links.</p>
 <form id="lead" action="/api/inquiry" method="post">
@@ -55,7 +52,13 @@ main :focus-visible{outline:3px solid #af702e;outline-offset:3px}
 <label class="consent"><input type="checkbox" name="consent" required> I’m authorized to request this review and agree to email about it. <a href="/privacy-policy">Privacy policy</a></label>
 <button type="submit">Request my free review</button></form><p id="status" role="status" tabindex="-1"></p>
 <p class="fine">Sterling is independent of Google. The free review excludes private account access, changes and appeals. Only Google decides approvals and reinstatement.</p></section>
+<section id="check"><small>Instant results · No email needed</small>
+<h2>Check your store and feed</h2><p>Compare one item in your store with its Merchant Center listing. Choose Unsure for anything you can’t verify. Your answers stay in this browser. This checklist uses your answers and does not scan your website.</p>
+<form id="quiz"><div id="questions"></div><button type="submit">Show my next steps</button></form>
+<div id="report" tabindex="-1" hidden><h2 id="score"></h2><p id="summary"></p><ol></ol><button type="button" id="print">Print or save as PDF</button></div>
+</section>
 </div>
+<section class="case-study wrap"><small>Our Merchant Center work</small><h2>What we checked for Eloveya</h2><p>For our own demonstration store, we reviewed ownership, store policies and product data. All four products showed as approved on November 27, 2026. Google decides each case independently.</p><a href="/our-work/">Read the case study →</a></section>
 <section class="lessons"><div class="wrap"><small>Sloane Sterling Co. · YouTube</small><h2>See what to check</h2><div class="videos"><a href="https://www.youtube.com/watch?v=R9HlULQm1uE" rel="noopener noreferrer" target="_blank"><span>▶ Watch on YouTube ↗</span>Google Merchant Center Suspended? Check These 3 Things Before You Appeal.</a><a href="https://www.youtube.com/watch?v=hPkGpMm8Kg4" rel="noopener noreferrer" target="_blank"><span>▶ Watch on YouTube ↗</span>Google Verified My Store. Why Aren’t My Products Showing?</a></div><a href="/shopify-readiness-check">Try the free Shopify Store Readiness Check →</a></div></section>
 <section class="wrap next"><small>If you need more help</small><h2>Ready for a deeper look?</h2>
 <p>The optional individually quoted Merchant Center Diagnostic compares account notices and product data with your storefront and delivers a prioritized correction plan. Implementation is scoped separately.</p>
